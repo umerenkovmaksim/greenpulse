@@ -1,0 +1,11 @@
+.env
+.venv
+.DS_Store
+__pycache__
+*.sqlite3
+.ruff_cache
+node_modules
+dist
+test-results
+playwright-report
+*.tsbuildinfo
