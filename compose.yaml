@@ -1,0 +1,46 @@
+name: greenhouse
+x-backend: &backend
+  image: microclimate-api
+  build: ./backend
+  env_file: .env
+  depends_on:
+    init: {condition: service_completed_successfully}
+  restart: unless-stopped
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: greenhouse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Запустите setup.sh}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U greenhouse"]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+  init:
+    <<: *backend
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+    volumes: [assets:/static]
+    command: sh -ec 'python manage.py migrate --noinput && python manage.py collectstatic --noinput && python manage.py seed_demo'
+  api: *backend
+  simulator:
+    <<: *backend
+    command: python manage.py simulate
+  web:
+    image: microclimate-web
+    build: {context: ., dockerfile: infra/Dockerfile}
+    depends_on: [api]
+    ports: ["127.0.0.1:${PORT:-8137}:80"]
+    volumes: [assets:/static:ro]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL","wget -qO- http://127.0.0.1/api/v1/auth/csrf/ > /dev/null"]
+      interval: 3s
+      retries: 20
+volumes:
+  pgdata:
+  assets:
