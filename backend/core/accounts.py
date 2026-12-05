@@ -11,7 +11,9 @@ from rest_framework.exceptions import ValidationError, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from .monitoring import Conflict
 
-from .access import ROLES,role
+from .access import ROLES, role
+
+
 def errors(exc, context):
     if isinstance(exc, IntegrityError):
         exc = Conflict("Такое значение уже используется")

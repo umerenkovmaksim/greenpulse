@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+ --color-background:var(--bg);--color-foreground:var(--ink);--color-primary:var(--primary);--color-primary-foreground:white;--color-muted:var(--soft);--color-muted-foreground:var(--muted);--color-input:var(--border);--color-ring:var(--green);--color-border:var(--border);--color-accent:var(--soft);--color-accent-foreground:var(--ink);--color-destructive:var(--red);--color-secondary:var(--soft);--color-secondary-foreground:var(--ink);--color-card:var(--card);--color-card-foreground:var(--ink);
+}
+:root{color-scheme:light;--bg:#f4f7f5;--ink:#172e29;--card:white;--border:#dfe7e3;--muted:#586d66;--green:#087856;--primary:#087856;--mint:#e1f5ea;--soft:#eff4f1;--red:#bd383c;--pink:#fff0ec;--sky:#e6f4ff;--blue:#2273a8;--gold:#a56309;--sand:#fff4d9;--grid:#d2e3da;--glass:#aff1de;--frame:#a3bfb9;--shine:#fff;--soil:#714e38;--lamp:0;--map:#f1f8f2;--leaf:#479444}
+.dark{color-scheme:dark;--bg:#0b1417;--ink:#edf7f4;--card:#132124;--border:#293c3e;--muted:#a2b9b6;--green:#68e0b0;--primary:#0b795a;--mint:#173e35;--soft:#1d3032;--red:#ff9292;--pink:#45272d;--sky:#1b344c;--blue:#88caff;--gold:#fbc369;--sand:#403420;--grid:#264543;--glass:#80e2d9;--frame:#507d7d;--shine:#b0f2ed;--soil:#382d26;--lamp:1;--map:#102127;--leaf:#358357}
+::view-transition-group(*){animation:none;pointer-events:none}
+::view-transition-new(root),::view-transition-old(root){animation:none;mix-blend-mode:normal}
+::view-transition{pointer-events:none}
+.halo{position:fixed;inset:0;z-index:-10;pointer-events:none;view-transition-name:halo;opacity:0}
+::view-transition-group(halo){z-index:5}
+::view-transition-old(halo){display:none}
+::view-transition-new(halo){animation:none;background:transparent;filter:drop-shadow(0 0 8px #fff)}
+::view-transition-new(halo){opacity:1;left:var(--dx);top:var(--dy);width:var(--diameter);height:var(--diameter);border:4px solid #ecfffe;border-radius:100%;box-shadow:0 0 25px 6px #87ffe4bb,inset 0 0 24px #fffac9;filter:none;mix-blend-mode:screen}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition:none!important}}
+@font-face{font-family:Inter;src:url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Inter;src:url('@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2');font-weight:100 900;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap}

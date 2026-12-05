@@ -1,4 +1,5 @@
 from rest_framework import permissions
+
 ROLES = ["admin", "operator", "observer"]
 
 
@@ -28,5 +29,3 @@ class Member(permissions.BasePermission):
                 )
             )
         )
-
-

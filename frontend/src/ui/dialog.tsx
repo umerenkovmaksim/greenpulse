@@ -5,7 +5,7 @@ import { cn } from "./utils"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
-import { Button } from "@/registry/new-york-v4/ui/button"
+import { Button } from "./button"
 
 function Dialog({
   ...props
