@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User, Group
 from django.middleware.csrf import get_token
@@ -105,9 +106,13 @@ class Credentials(sz.Serializer):
     password = sz.CharField(trim_whitespace=False, write_only=True)
 
 
+class Result(sz.Serializer):
+    ok = sz.BooleanField()
+
+
 class CSRF(APIView):
     permission_classes = [permissions.AllowAny]
-    serializer_class = sz.Serializer
+    serializer_class = Result
 
     def get(self, request):
         get_token(request)
@@ -119,6 +124,7 @@ class Login(APIView):
     permission_classes = [permissions.AllowAny]
     serializer_class = Credentials
 
+    @extend_schema(responses=Profile)
     def post(self, request):
         form = Credentials(data=request.data)
         form.is_valid(raise_exception=True)
@@ -129,9 +135,10 @@ class Login(APIView):
         return Response(Profile(user).data)
 
 
+@extend_schema(request=None, responses={204: None})
 class Logout(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    serializer_class = sz.Serializer
+    serializer_class = Result
 
     def post(self, request):
         logout(request)
@@ -143,3 +150,12 @@ class Me(APIView):
 
     def get(self, request):
         return Response(Profile(request.user).data)
+
+
+def csrf_failure(request, reason=""):
+    from django.http import JsonResponse
+
+    return JsonResponse(
+        dict(code="csrf", message="Обновите страницу для повторного входа", fields={}),
+        status=403,
+    )

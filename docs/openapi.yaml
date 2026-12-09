@@ -1,0 +1,1613 @@
+openapi: 3.0.3
+info:
+  title: Микроклимат
+  version: '1.0'
+paths:
+  /api/v1/alerts/:
+    get:
+      operationId: v1_alerts_list
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+      - in: query
+        name: greenhouse
+        schema:
+          type: string
+      - in: query
+        name: hours
+        schema:
+          type: string
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: sensor
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: to
+        schema:
+          type: string
+      - in: query
+        name: zone
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEventDataList'
+          description: ''
+  /api/v1/alerts/{id}/:
+    get:
+      operationId: v1_alerts_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this alert.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventData'
+          description: ''
+  /api/v1/alerts/{id}/acknowledge/:
+    post:
+      operationId: v1_alerts_acknowledge_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this alert.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventData'
+          description: ''
+  /api/v1/auth/csrf/:
+    get:
+      operationId: v1_auth_csrf_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+          description: ''
+  /api/v1/auth/login/:
+    post:
+      operationId: v1_auth_login_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: v1_auth_logout_create
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: v1_auth_me_retrieve
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+  /api/v1/greenhouses/:
+    get:
+      operationId: v1_greenhouses_list
+      parameters:
+      - in: query
+        name: archive
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedHouseDataList'
+          description: ''
+    post:
+      operationId: v1_greenhouses_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HouseData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HouseData'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseData'
+          description: ''
+  /api/v1/greenhouses/{id}/:
+    get:
+      operationId: v1_greenhouses_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this greenhouse.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseData'
+          description: ''
+    patch:
+      operationId: v1_greenhouses_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this greenhouse.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHouseData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedHouseData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedHouseData'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseData'
+          description: ''
+    delete:
+      operationId: v1_greenhouses_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this greenhouse.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/overview/:
+    get:
+      operationId: v1_overview_retrieve
+      parameters:
+      - in: query
+        name: greenhouse
+        schema:
+          type: string
+      - in: query
+        name: zone
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+          description: ''
+  /api/v1/readings/:
+    get:
+      operationId: v1_readings_retrieve
+      parameters:
+      - in: query
+        name: after
+        schema:
+          type: string
+      - in: query
+        name: from
+        schema:
+          type: string
+      - in: query
+        name: raw
+        schema:
+          type: string
+      - in: query
+        name: sensor
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+      - in: query
+        name: zone
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/History'
+          description: ''
+  /api/v1/sensors/:
+    get:
+      operationId: v1_sensors_list
+      parameters:
+      - in: query
+        name: archive
+        schema:
+          type: string
+      - in: query
+        name: greenhouse
+        schema:
+          type: string
+      - in: query
+        name: metric
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: zone
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSensorDataList'
+          description: ''
+    post:
+      operationId: v1_sensors_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SensorData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SensorData'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorData'
+          description: ''
+  /api/v1/sensors/{id}/:
+    get:
+      operationId: v1_sensors_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sensor.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorData'
+          description: ''
+    patch:
+      operationId: v1_sensors_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sensor.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSensorData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSensorData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSensorData'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorData'
+          description: ''
+    delete:
+      operationId: v1_sensors_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sensor.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/sensors/{id}/threshold/:
+    get:
+      operationId: v1_sensors_threshold_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sensor.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Limits'
+          description: ''
+    patch:
+      operationId: v1_sensors_threshold_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this sensor.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLimits'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLimits'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLimits'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Limits'
+          description: ''
+  /api/v1/simulation/runs/:
+    get:
+      operationId: v1_simulation_runs_list
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRunDataList'
+          description: ''
+    post:
+      operationId: v1_simulation_runs_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RunData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RunData'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunData'
+          description: ''
+  /api/v1/simulation/runs/{id}/stop/:
+    post:
+      operationId: v1_simulation_runs_stop_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this simulation run.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunData'
+          description: ''
+  /api/v1/users/:
+    get:
+      operationId: v1_users_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProfileList'
+          description: ''
+    post:
+      operationId: v1_users_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Profile'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+  /api/v1/users/{id}/:
+    get:
+      operationId: v1_users_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this пользователь.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    patch:
+      operationId: v1_users_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this пользователь.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+  /api/v1/zones/:
+    get:
+      operationId: v1_zones_list
+      parameters:
+      - in: query
+        name: archive
+        schema:
+          type: string
+      - in: query
+        name: greenhouse
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZoneDataList'
+          description: ''
+    post:
+      operationId: v1_zones_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoneData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZoneData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZoneData'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneData'
+          description: ''
+  /api/v1/zones/{id}/:
+    get:
+      operationId: v1_zones_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this zone.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneData'
+          description: ''
+    patch:
+      operationId: v1_zones_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this zone.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedZoneData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedZoneData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedZoneData'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoneData'
+          description: ''
+    delete:
+      operationId: v1_zones_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this zone.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+components:
+  schemas:
+    Credentials:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - password
+      - username
+    CurrentSensor:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 80
+        zone:
+          type: integer
+        description:
+          type: string
+        metric:
+          $ref: '#/components/schemas/MetricEnum'
+        enabled:
+          type: boolean
+        last_seen:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        threshold:
+          allOf:
+          - $ref: '#/components/schemas/Limits'
+          readOnly: true
+        trend:
+          type: array
+          items:
+            type: number
+            format: double
+        source:
+          type: string
+          nullable: true
+      required:
+      - code
+      - deleted_at
+      - deleted_by
+      - id
+      - last_seen
+      - metric
+      - name
+      - source
+      - threshold
+      - trend
+      - zone
+    EventData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        author:
+          type: string
+        code:
+          type: string
+        metric:
+          type: string
+        zone_name:
+          type: string
+        crop:
+          type: string
+        house:
+          type: string
+        kind:
+          $ref: '#/components/schemas/EventDataKindEnum'
+        started_at:
+          type: string
+          format: date-time
+        limit:
+          type: number
+          format: double
+          nullable: true
+        extreme:
+          type: number
+          format: double
+          nullable: true
+        acknowledged_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+          maxLength: 24
+        sensor:
+          type: integer
+        zone:
+          type: integer
+        acknowledged_by:
+          type: integer
+          nullable: true
+      required:
+      - code
+      - crop
+      - house
+      - id
+      - kind
+      - metric
+      - sensor
+      - started_at
+      - zone
+      - zone_name
+    EventDataKindEnum:
+      enum:
+      - low
+      - high
+      - offline
+      type: string
+      description: |-
+        * `low` - low
+        * `high` - high
+        * `offline` - offline
+    History:
+      type: object
+      properties:
+        count:
+          type: integer
+        min:
+          type: number
+          format: double
+          nullable: true
+        avg:
+          type: number
+          format: double
+          nullable: true
+        max:
+          type: number
+          format: double
+          nullable: true
+        episodes:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sample'
+      required:
+      - avg
+      - count
+      - episodes
+      - max
+      - min
+      - results
+    HouseData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+        archived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - archived_at
+      - id
+      - name
+    Limits:
+      type: object
+      properties:
+        low:
+          type: number
+          format: double
+        high:
+          type: number
+          format: double
+        updated_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - high
+      - low
+      - updated_at
+      - updated_by
+    MetricEnum:
+      enum:
+      - temperature
+      - air
+      - soil
+      - light
+      - co2
+      type: string
+      description: |-
+        * `temperature` - temperature
+        * `air` - air
+        * `soil` - soil
+        * `light` - light
+        * `co2` - co2
+    Overview:
+      type: object
+      properties:
+        time:
+          type: string
+          format: date-time
+        updated:
+          type: string
+          format: date-time
+          nullable: true
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZoneStatus'
+        sensors:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrentSensor'
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventData'
+        global_alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventData'
+      required:
+      - alerts
+      - global_alerts
+      - sensors
+      - time
+      - updated
+      - zones
+    PaginatedEventDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventData'
+    PaginatedHouseDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/HouseData'
+    PaginatedProfileList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Profile'
+    PaginatedRunDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunData'
+    PaginatedSensorDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorData'
+    PaginatedZoneDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZoneData'
+    PatchedHouseData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+        archived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+    PatchedLimits:
+      type: object
+      properties:
+        low:
+          type: number
+          format: double
+        high:
+          type: number
+          format: double
+        updated_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          title: Имя пользователя
+          description: Обязательное поле. Не более 150 символов. Только буквы, цифры
+            и символы @/./+/-/_.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        is_active:
+          type: boolean
+          title: Активный
+          description: Отметьте, если пользователь должен считаться активным. Уберите
+            эту отметку вместо удаления учётной записи.
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+    PatchedSensorData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 80
+        zone:
+          type: integer
+        description:
+          type: string
+        metric:
+          $ref: '#/components/schemas/MetricEnum'
+        enabled:
+          type: boolean
+        last_seen:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        threshold:
+          allOf:
+          - $ref: '#/components/schemas/Limits'
+          readOnly: true
+    PatchedZoneData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        greenhouse:
+          type: integer
+        name:
+          type: string
+          maxLength: 80
+        crop:
+          type: string
+          maxLength: 80
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        archived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+    Profile:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          title: Имя пользователя
+          description: Обязательное поле. Не более 150 символов. Только буквы, цифры
+            и символы @/./+/-/_.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        is_active:
+          type: boolean
+          title: Активный
+          description: Отметьте, если пользователь должен считаться активным. Уберите
+            эту отметку вместо удаления учётной записи.
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+      required:
+      - id
+      - role
+      - username
+    Result:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required:
+      - ok
+    RoleEnum:
+      enum:
+      - admin
+      - operator
+      - observer
+      type: string
+      description: |-
+        * `admin` - admin
+        * `operator` - operator
+        * `observer` - observer
+    RunData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/RunDataKindEnum'
+        stage:
+          type: integer
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        sensor:
+          type: integer
+        created_by:
+          type: integer
+          readOnly: true
+      required:
+      - author
+      - code
+      - created_by
+      - ended_at
+      - id
+      - kind
+      - sensor
+      - stage
+      - started_at
+    RunDataKindEnum:
+      enum:
+      - heat
+      - dry
+      - offline
+      type: string
+      description: |-
+        * `heat` - heat
+        * `dry` - dry
+        * `offline` - offline
+    Sample:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        value:
+          type: number
+          format: double
+          nullable: true
+        min:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+        n:
+          type: integer
+        id:
+          type: integer
+        zone_id:
+          type: integer
+        low:
+          type: number
+          format: double
+        high:
+          type: number
+          format: double
+        source:
+          type: string
+      required:
+      - at
+      - value
+    SensorData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 80
+        zone:
+          type: integer
+        description:
+          type: string
+        metric:
+          $ref: '#/components/schemas/MetricEnum'
+        enabled:
+          type: boolean
+        last_seen:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        threshold:
+          allOf:
+          - $ref: '#/components/schemas/Limits'
+          readOnly: true
+      required:
+      - code
+      - deleted_at
+      - deleted_by
+      - id
+      - last_seen
+      - metric
+      - name
+      - threshold
+      - zone
+    ZoneData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        greenhouse:
+          type: integer
+        name:
+          type: string
+          maxLength: 80
+        crop:
+          type: string
+          maxLength: 80
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        archived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - archived_at
+      - crop
+      - greenhouse
+      - id
+      - name
+      - position
+    ZoneStatus:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        greenhouse:
+          type: integer
+        name:
+          type: string
+          maxLength: 80
+        crop:
+          type: string
+          maxLength: 80
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        archived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        count:
+          type: integer
+      required:
+      - archived_at
+      - count
+      - crop
+      - greenhouse
+      - id
+      - name
+      - position
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

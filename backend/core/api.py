@@ -1,3 +1,5 @@
+from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
+from .contracts import History, overview, params
 from datetime import timedelta
 from django.utils.timezone import now
 from django.db import transaction, connection
@@ -44,6 +46,12 @@ def period(p):
     return begin, end
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=params("zone sensor greenhouse kind status hours from to")
+    ),
+    acknowledge=extend_schema(request=None, responses=EventData),
+)
 class Alerts(mixins.ListModelMixin, mixins.RetrieveModelMixin, Base):
     queryset = events()
     serializer_class = EventData
@@ -75,6 +83,9 @@ class Alerts(mixins.ListModelMixin, mixins.RetrieveModelMixin, Base):
             q = q.filter(ended_at=None)
         if state in ["new", "accepted"]:
             q = q.filter(acknowledged_at__isnull=state == "new")
+        if p.get("hours") in ("1", "6", "24"):
+            a = now() - timedelta(hours=int(p["hours"]))
+            q = q.filter(Q(ended_at=None) | Q(ended_at__gte=a))
         if p.get("from") or p.get("to"):
             a, b = period(p)
             q = q.filter(started_at__lte=b).filter(
@@ -94,6 +105,10 @@ class RunData(sz.ModelSerializer):
         validators = []
 
 
+@extend_schema_view(
+    list=extend_schema(parameters=params("active")),
+    stop=extend_schema(request=None, responses=RunData),
+)
 class Runs(mixins.ListModelMixin, Base):
     queryset = SimulationRun.objects.select_related("sensor", "created_by").order_by(
         "-id"
@@ -122,6 +137,7 @@ class Runs(mixins.ListModelMixin, Base):
 class Overview(APIView):
     serializer_class = SensorData
 
+    @extend_schema(parameters=params("greenhouse zone"), responses=overview(EventData))
     @transaction.atomic
     def get(self, request):
         with connection.cursor() as c:
@@ -182,8 +198,14 @@ class Point(sz.ModelSerializer):
 
 
 class Readings(APIView):
-    serializer_class = Point
+    serializer_class = History
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("sensor", int, required=True),
+            *params("zone from to after raw"),
+        ]
+    )
     def get(self, request):
         p = request.query_params
         a, b = period(p)

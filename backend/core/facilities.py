@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from django.db.models import Q
 from django.utils.timezone import now
 from rest_framework import serializers as sz, mixins, filters
@@ -190,16 +191,32 @@ class Resource(
         obj.save()
 
 
+@extend_schema_view(
+    list=extend_schema(parameters=[OpenApiParameter(k, str) for k in "archive".split()])
+)
 class Houses(Resource):
     queryset = Greenhouse.objects.all()
     serializer_class = HouseData
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[OpenApiParameter(k, str) for k in "archive greenhouse".split()]
+    )
+)
 class Zones(Resource):
     queryset = Zone.objects.all()
     serializer_class = ZoneData
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter(k, str)
+            for k in "archive greenhouse zone metric search status".split()
+        ]
+    )
+)
 class Sensors(Resource):
     queryset = Sensor.objects.select_related("threshold")
     serializer_class = SensorData
