@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1570" height="600" viewBox="0 0 1570 600">
+    <defs><marker id="end" orient="auto" markerWidth="7" markerHeight="7" refX="6.8" refY="3.5"><path d="M0 0L7 3.5L0 7Z" fill="#284951"/></marker></defs>
+    <rect width="100%" height="100%" fill="white"/><g stroke="#284951" stroke-width="2" fill="none" font-family="Arial, sans-serif">
+<text x="785" y="40" text-anchor="middle" fill="#153f39" stroke="none" font-size="21" font-weight="700">8   ·   BPMN 2.0   /   Реакция на перегрев</text>
+<rect x="20" y="75" width="1530" height="485" rx="0" fill="white"/>
+<rect x="20" y="75" width="1530" height="230" rx="0" fill="#f1faf6"/>
+<rect x="20" y="305" width="1530" height="255" rx="0" fill="#f5f8fe"/>
+<text x="90" y="112" text-anchor="middle" fill="#153f39" stroke="none" font-size="16" font-weight="700">Система</text>
+<text x="90" y="341" text-anchor="middle" fill="#153f39" stroke="none" font-size="16" font-weight="700">Оператор</text>
+<circle cx="75" cy="200" r="18" stroke-width="2" fill="white"/>
+<text x="75" y="245" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">T &gt; 30 °C</text>
+<polyline marker-end="url(#end)" points="93,200 145,200"/>
+<rect x="145" y="163" width="170" height="74" rx="10" fill="white"/>
+<text x="230" y="196" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">B1  Открыть</text>
+<text x="230" y="216" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">тревогу</text>
+<polyline marker-end="url(#end)" points="315,200 400,200"/>
+<path fill="#fff1cd" d="M434 166l34 34 -34 34 -34 -34Z"/><path d="M424 190l20 20 m0 -20l-20 20"/>
+<text x="434" y="123" text-anchor="middle" fill="#153f39" stroke="none" font-size="16" font-weight="700">Что произошло</text>
+<text x="434" y="143" text-anchor="middle" fill="#153f39" stroke="none" font-size="16" font-weight="700">раньше?</text>
+<polyline marker-end="url(#end)" points="434,234 434,386"/>
+<text x="520" y="329" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Реакция оператора</text>
+<rect x="349" y="386" width="170" height="74" rx="10" fill="white"/>
+<text x="434" y="419" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">B2  Проверить</text>
+<text x="434" y="439" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">зону и график</text>
+<polyline marker-end="url(#end)" points="519,423 600,423"/>
+<rect x="600" y="386" width="170" height="74" rx="10" fill="white"/>
+<text x="685" y="419" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">B3  Принять</text>
+<text x="685" y="439" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">в работу</text>
+<polyline marker-end="url(#end)" points="770,423 845,423 845,237"/>
+<rect x="760" y="163" width="170" height="74" rx="10" fill="white"/>
+<text x="845" y="196" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">B4  Сохранить</text>
+<text x="845" y="216" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">автора и время</text>
+<polyline marker-end="url(#end)" points="930,200 970,200"/>
+<rect x="970" y="163" width="170" height="74" rx="10" fill="white"/>
+<text x="1055" y="196" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">B5  Дождаться</text>
+<text x="1055" y="216" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">нормы</text>
+<polyline marker-end="url(#end)" points="1140,200 1180,200"/>
+<path fill="#fff1cd" d="M1214 166l34 34 -34 34 -34 -34Z"/><path d="M1204 190l20 20 m0 -20l-20 20"/>
+<polyline marker-end="url(#end)" points="468,200 552,200 552,100 1214,100 1214,166"/>
+<text x="878" y="91" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Норма до подтверждения</text>
+<polyline marker-end="url(#end)" points="1248,200 1290,200"/>
+<rect x="1290" y="163" width="170" height="74" rx="10" fill="white"/>
+<text x="1375" y="196" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">B6  Закрыть</text>
+<text x="1375" y="216" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="700">эпизод</text>
+<polyline marker-end="url(#end)" points="1460,200 1497,200"/>
+<circle cx="1515" cy="200" r="18" stroke-width="5" fill="white"/>
+<text x="1490" y="248" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">В журнале</text>
+<text x="1160" y="415" text-anchor="middle" fill="#153f39" stroke="none" font-size="16" font-weight="700">×   Исключающий шлюз</text>
+<text x="1160" y="450" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Повторные точки выше границы обновляют пик.</text>
+<text x="1160" y="470" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Условие восстановления — замер в рабочем диапазоне.</text></g></svg>

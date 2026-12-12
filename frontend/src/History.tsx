@@ -8,7 +8,6 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  ReferenceLine,
   Scatter,
 } from "recharts";
 import {

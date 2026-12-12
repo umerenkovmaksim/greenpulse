@@ -1,0 +1,34 @@
+digraph G {
+graph [bgcolor="#ffffff" pad=".32" ranksep=".72" nodesep=".42" labelloc=t fontname="Arial Bold" fontsize=20 fontcolor="#153f39" rankdir=TB label="6   ·   Мониторинг, уровень 1\n"];
+node [fontname="Arial" fontsize=14 margin=".20,.13" color="#459285" fontcolor="#163e37" style=filled fillcolor="#def4eb" penwidth=1.5];
+edge [color="#526b79" arrowsize=.75 fontname="Arial" fontsize=12 fontcolor="#233c4d"];
+E1 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Сотрудник"];
+E2 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Генератор"];
+D1 [shape=record fillcolor="#fff3d4" color="#cc953b" label="D1 | Объекты и пороги"];
+D2 [shape=record fillcolor="#fff3d4" color="#cc953b" label="D2 | Измерения"];
+D3 [shape=record fillcolor="#fff3d4" color="#cc953b" label="D3 | Тревоги"];
+D4 [shape=record fillcolor="#fff3d4" color="#cc953b" label="D4 | Сценарии"];
+P1 [shape=ellipse label="1.0 Настроить\nобъекты"];
+P2 [shape=ellipse label="2.0 Принять\nизмерение"];
+P3 [shape=ellipse label="3.0 Обработать\nтревогу"];
+P4 [shape=ellipse label="4.0 Показать\nсостояние"];
+E1 -> P1 [label=" F1 настройки и сценарии "];
+E1 -> P3 [label=" F2 подтверждение "];
+E1 -> P4 [label=" F3 запрос обзора "];
+P4 -> E1 [label=" F4 состояние и история "];
+P1 -> E2 [label=" F5 параметры генерации "];
+E2 -> P2 [label=" F6 замер или такт без связи "];
+P1 -> D1 [label=" F7 настройки "];
+P1 -> D4 [label=" F8 запуск и остановка "];
+D4 -> P1 [label=" F9 этап "];
+D1 -> P2 [label=" F10 шкала и зона "];
+P2 -> D2 [label=" F11 точка "];
+P2 -> P3 [label=" F12 точка или отсутствие "];
+D1 -> P3 [label=" F13 границы "];
+P3 -> D3 [label=" F14 эпизод "];
+D3 -> P3 [label=" F15 открытые события "];
+D3 -> P4 [label=" F16 журнал "];
+D2 -> P4 [label=" F17 ряд "];
+D1 -> P4 [label=" F18 объекты "];
+P1 -> P3 [label=" F19 прерывание "];
+}

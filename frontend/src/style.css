@@ -1093,3 +1093,8 @@ body:has([data-state="open"][role="dialog"]) .theme {
     font-size: 24px;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .theme span {
+    transform: none !important;
+  }
+}

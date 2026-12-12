@@ -50,7 +50,6 @@ import {
   type House,
   type Page,
   type Sensor,
-  type Episode,
   type Run,
 } from "./api";
 import { Events, Plot, Pager } from "./History";

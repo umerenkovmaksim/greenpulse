@@ -144,3 +144,49 @@ class GreenhouseTest(TransactionTestCase):
             ).status_code,
             200,
         )
+
+    def test_competing_acknowledgements(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from django.db import connections
+        from .monitoring import acknowledge
+
+        self.run_heat()
+        pk = Alert.objects.get().pk
+        ready = Barrier(2)
+
+        def worker(name):
+            try:
+                ready.wait(timeout=5)
+                e = acknowledge(pk, self.users[name])
+                return e.acknowledged_by_id, e.acknowledged_at
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            a, b = pool.map(worker, ["admin", "operator"])
+        self.assertEqual(a, b)
+        self.assertEqual(a[0], Alert.objects.get().acknowledged_by_id)
+
+    def test_gap_and_aggregates(self):
+        t = now() - timedelta(seconds=30)
+        record(self.s.pk, 22, t)
+        record(self.s.pk, 28, t + timedelta(seconds=20))
+        r = self.client.get(
+            "/api/v1/readings/",
+            {"sensor": self.s.id, "from": (t - timedelta(hours=6)).isoformat()},
+        ).data
+        self.assertEqual([x["value"] for x in r["results"]], [22, None, 28])
+        self.assertEqual((r["avg"], r["min"], r["max"]), (25, 22, 28))
+
+    def test_facilities(self):
+        g = self.call("greenhouses", {"name": "Южная"}, 201)
+        z = self.call(
+            "zones",
+            {"greenhouse": g["id"], "crop": "Перец", "name": "В", "position": 1},
+            201,
+        )
+        self.call("greenhouses/" + str(g["id"]), status=409, method="delete")
+        self.call("zones/" + str(z["id"]), {"position": 2}, method="patch")
+        self.call("zones/" + str(z["id"]), status=204, method="delete")
+        self.call("greenhouses/" + str(g["id"]), status=204, method="delete")

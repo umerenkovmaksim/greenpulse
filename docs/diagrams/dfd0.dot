@@ -1,0 +1,14 @@
+digraph G {
+graph [bgcolor="#ffffff" pad=".32" ranksep=".72" nodesep=".42" labelloc=t fontname="Arial Bold" fontsize=20 fontcolor="#153f39" rankdir=LR label="5   ·   Контекст обмена\n"];
+node [fontname="Arial" fontsize=14 margin=".20,.13" color="#459285" fontcolor="#163e37" style=filled fillcolor="#def4eb" penwidth=1.5];
+edge [color="#526b79" arrowsize=.75 fontname="Arial" fontsize=12 fontcolor="#233c4d"];
+E1 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Сотрудник"];
+E2 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Генератор"];
+P0 [shape=ellipse label="0. Мониторинг\nмикроклимата"];
+E1 -> P0 [label=" F1 настройки и сценарии "];
+E1 -> P0 [label=" F2 подтверждение "];
+E1 -> P0 [label=" F3 запрос обзора "];
+P0 -> E1 [label=" F4 состояние и история "];
+P0 -> E2 [label=" F5 параметры генерации "];
+E2 -> P0 [label=" F6 замер или такт без связи "];
+}

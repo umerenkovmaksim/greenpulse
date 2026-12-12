@@ -124,3 +124,38 @@ test("доступ к справочникам, архиву и локально
     timeout: 11000,
   });
 });
+
+test("отказ датчика, восстановление и отсутствие внешних запросов", async ({
+  page: p,
+}) => {
+  const external: string[] = [];
+  await p.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "127.0.0.1") return route.continue();
+    external.push(url.hostname);
+    return route.abort();
+  });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await login(p, "admin");
+  await p.getByRole("button", { name: "Сменить тему" }).click();
+  await expect(p.locator("html")).toHaveClass("dark");
+  await p.getByRole("link", { name: "Симуляция" }).click();
+  await p.locator(".scenarios section").last().getByRole("button").click();
+  const stop = p.getByRole("button", { name: "Восстановить связь" });
+  try {
+    await expect(stop).toBeVisible();
+    await expect(
+      p.getByRole("button", { name: "Новые тревоги 1" }),
+    ).toBeVisible({ timeout: 26000 });
+  } finally {
+    if (await stop.isVisible()) await stop.click();
+  }
+  await expect(p.getByRole("button", { name: "Новые тревоги 0" })).toBeVisible({
+    timeout: 7000,
+  });
+  await p.getByRole("link", { name: "Тревоги" }).click();
+  await expect(p.locator(".event").first()).toContainText("нет связи");
+  await p.goto("/api/docs/");
+  await expect(p.locator(".swagger-ui .opblock").first()).toBeVisible();
+  expect(external).toEqual([]);
+});

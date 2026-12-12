@@ -1,0 +1,34 @@
+digraph G {
+graph [bgcolor="#ffffff" pad=".32" ranksep=".72" nodesep=".42" labelloc=t fontname="Arial Bold" fontsize=20 fontcolor="#153f39" rankdir=LR label="1   ·   Карта проекта\n"];
+node [fontname="Arial" fontsize=14 margin=".20,.13" color="#459285" fontcolor="#163e37" style=filled fillcolor="#def4eb" penwidth=1.5];
+edge [color="#526b79" arrowsize=.75 fontname="Arial" fontsize=12 fontcolor="#233c4d"];
+R [shape=box style="filled,rounded" color="#07644a" fillcolor="#07644a" fontcolor="white" label="Микроклимат\nДатчики для теплицы"];
+M1 [shape=box style="filled,rounded" label="Участники"];
+E1 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Администратор · пороги и сценарии\nОператор · датчики и подтверждение\nНаблюдатель · просмотр"];
+M2 [shape=box style="filled,rounded" label="Объект"];
+E2 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Теплица → зона → датчик\nШкала · границы · состояние"];
+M3 [shape=box style="filled,rounded" label="Симулятор"];
+E3 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Фон каждые 5 с · перегрев\nСухая почва · отказ связи"];
+M4 [shape=box style="filled,rounded" label="Измерения"];
+E4 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Температура · влажность воздуха\nВлажность почвы · свет · CO₂"];
+M5 [shape=box style="filled,rounded" label="Реакция"];
+E5 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Эпизод → подтверждение → норма\nДопустимо закрытие без подтверждения"];
+M6 [shape=box style="filled,rounded" label="Интерфейс"];
+E6 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Схема зон · график · журнал\nСветлая и тёмная темы"];
+M7 [shape=box style="filled,rounded" label="Хранение"];
+E7 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="PostgreSQL · история по исходной зоне\nАрхив и авторство действий"];
+R -> M1 [dir=none];
+R -> M2 [dir=none];
+R -> M3 [dir=none];
+R -> M4 [dir=none];
+R -> M5 [dir=none];
+R -> M6 [dir=none];
+R -> M7 [dir=none];
+M1 -> E1 [dir=none];
+M2 -> E2 [dir=none];
+M3 -> E3 [dir=none];
+M4 -> E4 [dir=none];
+M5 -> E5 [dir=none];
+M6 -> E6 [dir=none];
+M7 -> E7 [dir=none];
+}

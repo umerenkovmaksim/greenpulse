@@ -35,13 +35,18 @@ def background(s, at):
 
 
 def scenario(s, kind, stage):
-    l, h = s.threshold.low, s.threshold.high
+    low, high = s.threshold.low, s.threshold.high
     if kind == "heat":
-        return [max(l, h - 6), h, min(100, h + 2), min(100, h + 4)][min(stage, 3)]
-    if kind == "dry":
-        return [min(h, l + 19), min(h, l + 3), max(0, l - 7), max(0, l - 12)][
+        return [max(low, high - 6), high, min(100, high + 2), min(100, high + 4)][
             min(stage, 3)
         ]
+    if kind == "dry":
+        return [
+            min(high, low + 19),
+            min(high, low + 3),
+            max(0, low - 7),
+            max(0, low - 12),
+        ][min(stage, 3)]
     return None
 
 

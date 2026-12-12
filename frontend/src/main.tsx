@@ -25,10 +25,8 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  ChevronsUpDown,
   Leaf,
   ChevronDown,
-  Signal,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";

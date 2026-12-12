@@ -9,7 +9,10 @@ LIMITS = {
     "light": (0, 60000, 0, 200000),
     "co2": (350, 1500, 0, 1000000),
 }
-date = lambda: m.DateTimeField(null=True)
+
+
+def date():
+    return m.DateTimeField(null=True)
 
 
 def ref(model, **kwargs):

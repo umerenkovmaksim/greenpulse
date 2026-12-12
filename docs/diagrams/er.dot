@@ -1,0 +1,27 @@
+digraph G {
+graph [bgcolor="#ffffff" pad=".32" ranksep=".72" nodesep=".42" labelloc=t fontname="Arial Bold" fontsize=20 fontcolor="#153f39" rankdir=TB label="9   ·   Модель данных\n"];
+node [fontname="Arial" fontsize=14 margin=".20,.13" color="#459285" fontcolor="#163e37" style=filled fillcolor="#def4eb" penwidth=1.5];
+edge [color="#526b79" arrowsize=.75 fontname="Arial" fontsize=12 fontcolor="#233c4d"];
+T1 [shape=record fillcolor="#e8f4f3" label="{Greenhouse | PK id | name, description, archived_at}"];
+T2 [shape=record fillcolor="#e8f4f3" label="{Zone | PK id · FK greenhouse_id | name, crop, position, archived_at}"];
+T3 [shape=record fillcolor="#e8f4f3" label="{Sensor | PK id · FK zone_id | FK deleted_by_id? | code, name, description, metric | enabled, last_seen?, deleted_at?}"];
+T4 [shape=record fillcolor="#e8f4f3" label="{Threshold | PK id · FK sensor_id (UQ) | FK updated_by_id? | low, high, updated_at}"];
+T5 [shape=record fillcolor="#e8f4f3" label="{Reading | PK id · FK sensor_id | FK zone_id | at, value, low, high, source}"];
+T6 [shape=record fillcolor="#e8f4f3" label="{Alert | PK id · FK sensor_id · FK zone_id | FK acknowledged_by_id? | kind, limit?, extreme?, started_at | acknowledged_at?, ended_at?, reason}"];
+T7 [shape=record fillcolor="#e8f4f3" label="{SimulationRun | PK id · FK sensor_id | FK created_by_id | kind, stage, started_at, ended_at?}"];
+T8 [shape=record fillcolor="#e8f4f3" label="{User | PK id | username, password, is_active}"];
+T9 [shape=record fillcolor="#e8f4f3" label="{Group | PK id | name}"];
+T1 -> T2 [label=" 1 → 0..* "];
+T2 -> T3 [label=" 1 → 0..* "];
+T3 -> T4 [label=" 1 → 1 "];
+T3 -> T5 [label=" 1 → 0..* "];
+T3 -> T6 [label=" 1 → 0..* "];
+T3 -> T7 [label=" 1 → 0..* "];
+T2 -> T5 [label=" 1 → 0..* "];
+T2 -> T6 [label=" 1 → 0..* "];
+T8 -> T3 [label=" 0..1 → 0..* "];
+T8 -> T4 [label=" 0..1 → 0..* "];
+T8 -> T6 [label=" 0..1 → 0..* "];
+T8 -> T7 [label=" 1 → 0..* "];
+T9 -> T8 [label=" роль 1 → 0..* "];
+}
