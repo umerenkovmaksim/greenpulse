@@ -72,14 +72,18 @@ export function Plot({
   const { data, error, isFetching } = useQuery({
     queryKey: ["series", sensor?.id, zone, hours],
     enabled: !!sensor,
-    queryFn: () =>
-      api<Series>(
+    queryFn: () => {
+      const now = Date.now();
+      return api<Series>(
         "readings/?sensor=" +
           sensor!.id +
           (zone ? "&zone=" + zone : "") +
           "&from=" +
-          new Date(Date.now() - hours * 3600000).toISOString(),
-      ),
+          new Date(now - hours * 3600000).toISOString() +
+          "&to=" +
+          new Date(now).toISOString(),
+      );
+    },
     refetchInterval: 3000,
   });
   const source: Record<string, string> = {
@@ -230,7 +234,14 @@ export function Plot({
                   return p.payload.peak == null ? (
                     <g />
                   ) : (
-                    <circle cx={p.cx} cy={p.cy} r={3} />
+                    <circle
+                      cx={p.cx}
+                      cy={p.cy}
+                      r={3.5}
+                      fill="var(--red)"
+                      stroke="var(--card)"
+                      strokeWidth={0.75}
+                    />
                   );
                 }}
                 isAnimationActive={false}

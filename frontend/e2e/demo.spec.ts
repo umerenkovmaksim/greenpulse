@@ -68,6 +68,8 @@ test("три роли и один перегрев", async ({ browser }) => {
     .getByLabel("Зона", { exact: true })
     .selectOption({ label: "Зона 2 · Томаты" });
   const start = a.locator(".scenarios section").first().getByRole("button");
+  await o.locator(".zonebar button").nth(1).click();
+  await o.getByRole("tab", { name: "6 ч" }).click();
   await start.click();
   const stop = a.getByRole("button", { name: "Вернуть в норму" });
   try {
@@ -75,6 +77,19 @@ test("три роли и один перегрев", async ({ browser }) => {
     await expect(o.locator(".notice").first()).toContainText("Температура", {
       timeout: 21000,
     });
+    await o.getByRole("button", { name: "Сменить тему" }).click();
+    await expect(o.locator(".metric").first()).toContainText("Тревога");
+    await expect(
+      o.locator(".plot circle[fill='var(--red)']").first(),
+    ).toBeVisible({ timeout: 8000 });
+    await expect(o.locator(".zonebar button").nth(1)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(o.getByRole("tab", { name: "6 ч" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await o.locator(".notice button").first().click();
     const id = await o.getByText(/Тревога №/).innerText();
     await o.getByRole("button", { name: "Принять в работу" }).click();
