@@ -1,3 +1,4 @@
+from .connections import Gateways, Channels
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
@@ -8,6 +9,8 @@ from .api import Overview, Alerts, Readings, Runs
 router = SimpleRouter()
 for route, view in [
     ("users", Users),
+    ("gateways", Gateways),
+    ("channels", Channels),
     ("greenhouses", Houses),
     ("zones", Zones),
     ("sensors", Sensors),

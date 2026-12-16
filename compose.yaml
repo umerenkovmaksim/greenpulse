@@ -1,6 +1,6 @@
 name: greenhouse
 x-backend: &backend
-  image: microclimate-api
+  image: greenpulse-api
   build: ./backend
   env_file: .env
   depends_on:
@@ -31,7 +31,7 @@ services:
     <<: *backend
     command: python manage.py simulate
   web:
-    image: microclimate-web
+    image: greenpulse-web
     build: {context: ., dockerfile: infra/Dockerfile}
     depends_on: [api]
     ports: ["127.0.0.1:${PORT:-8137}:80"]
@@ -44,3 +44,4 @@ services:
 volumes:
   pgdata:
   assets:
+networks:\n  stand:\n    internal: true\n

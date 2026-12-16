@@ -64,7 +64,7 @@ class Alerts(mixins.ListModelMixin, mixins.RetrieveModelMixin, Base):
         return Response(EventData(acknowledge(self.get_object().pk, request.user)).data)
 
     def get_queryset(self):
-        q = events()
+        q = events().filter(sensor__organization=getattr(self.request, "org", None))
         if self.action != "list":
             return q
         p = self.request.query_params
@@ -117,11 +117,16 @@ class Runs(mixins.ListModelMixin, Base):
     admin_only = True
 
     def get_queryset(self):
-        q = super().get_queryset()
+        q = (
+            super()
+            .get_queryset()
+            .filter(sensor__organization=getattr(self.request, "org", None))
+        )
         return q.filter(ended_at=None) if self.request.query_params.get("active") else q
 
     def create(self, request):
         form = RunData(data=request.data)
+        form.fields["sensor"].queryset = Sensor.objects.filter(organization=request.org)
         form.is_valid(raise_exception=True)
         data = form.validated_data
         return Response(
@@ -144,12 +149,14 @@ class Overview(APIView):
             c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         p = request.query_params
         zones = filtered(
-            Zone.objects.filter(archived_at=None).order_by("position"),
+            Zone.objects.filter(
+                archived_at=None, greenhouse__organization=request.org
+            ).order_by("position"),
             p,
             greenhouse="greenhouse_id",
         )
         sensors = filtered(
-            Sensor.objects.select_related("threshold")
+            Sensor.objects.select_related("threshold", "channel__gateway")
             .filter(deleted_at=None, zone__in=zones)
             .order_by("pk"),
             p,
@@ -162,7 +169,7 @@ class Overview(APIView):
             trend=ArraySubquery(latest.values("value")[:24]),
             source=latest.values("source")[:1],
         )
-        active = list(events().filter(ended_at=None))
+        active = list(events().filter(ended_at=None, sensor__organization=request.org))
         scoped = [a for a in active if a.zone_id in {z.id for z in zones}]
         return Response(
             dict(
@@ -212,7 +219,7 @@ class Readings(APIView):
         if not p.get("sensor") or b - a > timedelta(days=7):
             raise ValidationError("Выберите датчик и период до 7 дней")
         q = filtered(
-            Reading.objects.filter(at__range=(a, b)),
+            Reading.objects.filter(at__range=(a, b), sensor__organization=request.org),
             p,
             sensor="sensor_id",
             zone="zone_id",
@@ -221,9 +228,9 @@ class Readings(APIView):
         rows = list(q.values("at", "id", "zone_id", "low", "high", "value", "source"))
         values = [r["value"] for r in rows]
         incidents = filtered(
-            Alert.objects.filter(started_at__lte=b).filter(
-                Q(ended_at=None) | Q(ended_at__gte=a)
-            ),
+            Alert.objects.filter(
+                started_at__lte=b, sensor__organization=request.org
+            ).filter(Q(ended_at=None) | Q(ended_at__gte=a)),
             p,
             sensor="sensor_id",
             zone="zone_id",

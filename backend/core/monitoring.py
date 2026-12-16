@@ -22,14 +22,16 @@ def interrupt(sensor, reason):
 
 
 def check_signal(sensor, at):
-    if sensor.last_seen and at - sensor.last_seen >= timedelta(seconds=15):
+    start = sensor.last_seen or sensor.bound_at
+    timeout = timedelta(seconds=sensor.channel.timeout if sensor.channel_id else 15)
+    if start and at - start >= timeout:
         Alert.objects.get_or_create(
             sensor=sensor,
             ended_at=None,
             kind="offline",
             defaults=dict(
                 zone_id=sensor.zone_id,
-                started_at=sensor.last_seen + timedelta(seconds=15),
+                started_at=start + timeout,
             ),
         )
 
@@ -42,6 +44,8 @@ def record(sensor_id, value, at, source="auto"):
     _, _, minimum, maximum = LIMITS[s.metric]
     if not isfinite(value) or not minimum <= value <= maximum:
         raise ValidationError({"value": "За пределами шкалы датчика"})
+    if s.bound_at and at < s.bound_at:
+        return
     if s.last_seen and at <= s.last_seen:
         return
     if not s.last_seen and Reading.objects.filter(sensor=s, at__gte=at).exists():
@@ -53,6 +57,8 @@ def record(sensor_id, value, at, source="auto"):
         at=at,
         value=value,
         source=source,
+        x=s.x,
+        y=s.y,
         low=t.low,
         high=t.high,
     )

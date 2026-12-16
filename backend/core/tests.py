@@ -11,11 +11,17 @@ from .simulation import tick
 
 class GreenhouseTest(TransactionTestCase):
     def setUp(self):
+        from .models import Organization, Membership
+
+        Organization.objects.get_or_create(
+            id=1, defaults={"name": "Test", "demo": True}
+        )
         self.client = APIClient()
         self.users = {}
         for r in ["admin", "operator", "observer"]:
             user = User.objects.create_user(r, password="test-only")
             user.groups.add(Group.objects.create(name=r))
+            Membership.objects.create(user=user, organization_id=1, role=r)
             self.users[r] = user
         self.login("admin")
         g = Greenhouse.objects.create(name="Северная")

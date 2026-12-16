@@ -3,3 +3,10 @@ djangorestframework>=3.16,<4
 psycopg[binary]>=3.2,<4
 drf-spectacular[sidecar]
 gunicorn
+aiomqtt>=2.4,<3
+aiohttp>=3.12,<4
+aiocoap>=0.4.14,<0.5
+asyncua>=1.1,<2
+pyserial==3.5
+cryptography
+crccheck

@@ -49,8 +49,8 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "core.accounts.errors",
 }
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Микроклимат",
-    "VERSION": "1.0",
+    "TITLE": "GreenPulse",
+    "VERSION": "2.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",

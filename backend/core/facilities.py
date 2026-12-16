@@ -5,7 +5,8 @@ from rest_framework import serializers as sz, mixins, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from .accounts import Base, role
+from .accounts import Base
+from .models import Channel
 from .monitoring import Conflict, interrupt
 from .models import Greenhouse, Zone, Sensor, Threshold, LIMITS
 
@@ -24,6 +25,11 @@ class ZoneData(sz.ModelSerializer):
         read_only_fields = ["archived_at"]
 
     def validate(self, data):
+        if (
+            "greenhouse" in data
+            and data["greenhouse"].organization_id != self.context["request"].org.id
+        ):
+            raise PermissionDenied()
         if (
             self.instance
             and "greenhouse" in data
@@ -63,6 +69,14 @@ class Limits(sz.ModelSerializer):
 
 class SensorData(sz.ModelSerializer):
     threshold = Limits(read_only=True)
+    protocol = sz.CharField(
+        source="channel.gateway.protocol", default="demo", read_only=True
+    )
+    emulated = sz.BooleanField(
+        source="channel.gateway.emulated", default=False, read_only=True
+    )
+    x = sz.IntegerField(min_value=0, max_value=100, required=False)
+    y = sz.IntegerField(min_value=0, max_value=100, required=False)
 
     class Meta:
         model = Sensor
@@ -78,11 +92,29 @@ class SensorData(sz.ModelSerializer):
             "deleted_at",
             "deleted_by",
             "threshold",
+            "channel",
+            "x",
+            "y",
+            "protocol",
+            "emulated",
+            "bound_at",
         ]
-        read_only_fields = ["last_seen", "deleted_at", "deleted_by"]
+        read_only_fields = ["last_seen", "deleted_at", "deleted_by", "bound_at"]
 
     def validate(self, data):
+        org = self.context["request"].org
+        if data.get("zone") and data["zone"].greenhouse.organization_id != org.id:
+            raise PermissionDenied()
+        if data.get("channel"):
+            ch = Channel.objects.select_for_update().get(id=data["channel"].id)
+            if ch.gateway.organization_id != org.id:
+                raise PermissionDenied()
+            if ch.metric != data.get("metric", getattr(self.instance, "metric", None)):
+                raise ValidationError({"channel": "Тип канала не совпадает"})
         if set(self.initial_data) - {
+            "channel",
+            "x",
+            "y",
             "code",
             "name",
             "zone",
@@ -90,7 +122,7 @@ class SensorData(sz.ModelSerializer):
             "metric",
             "enabled",
         }:
-            if role(self.context["request"].user) != "admin":
+            if self.context["request"].actor_role != "admin":
                 raise PermissionDenied("Порог меняет администратор")
             raise ValidationError("Используйте отдельную форму порога")
         if (
@@ -106,16 +138,22 @@ class SensorData(sz.ModelSerializer):
         return data
 
     def create(self, data):
-        sensor = super().create(data)
+        sensor = super().create(dict(data, bound_at=now()))
         a, b, *_ = LIMITS[sensor.metric]
         Threshold.objects.create(sensor=sensor, low=a, high=b)
         return sensor
 
     def update(self, s, data):
-        if data.get("zone", s.zone) != s.zone:
+        if any(
+            k in data and data[k] != getattr(s, k)
+            for k in ("zone", "x", "y", "channel")
+        ):
+            s.bound_at = now()
             interrupt(s, "moved")
         elif s.enabled and data.get("enabled") is False:
             interrupt(s, "disabled")
+        if not s.enabled and data.get("enabled"):
+            s.bound_at = now()
         return super().update(s, data)
 
 
@@ -144,6 +182,12 @@ class Resource(
 
     def get_queryset(self):
         q = super().get_queryset()
+        org = getattr(self.request, "org", None)
+        q = (
+            q.filter(greenhouse__organization=org)
+            if q.model == Zone
+            else q.filter(organization=org)
+        )
         if self.request.method not in ("HEAD", "GET", "OPTIONS"):
             q = q.select_for_update(of=("self",))
         if self.action != "list":
@@ -174,6 +218,12 @@ class Resource(
         if self.request.method not in ("GET", "HEAD") and getattr(obj, self.archive):
             raise Conflict("Объект уже в архиве")
         return obj
+
+    def perform_create(self, serializer):
+        if self.queryset.model == Zone:
+            serializer.save()
+        else:
+            serializer.save(organization=self.request.org)
 
     def perform_destroy(self, obj):
         deps = []
@@ -218,7 +268,7 @@ class Zones(Resource):
     )
 )
 class Sensors(Resource):
-    queryset = Sensor.objects.select_related("threshold")
+    queryset = Sensor.objects.select_related("threshold", "channel__gateway")
     serializer_class = SensorData
     operator = True
     archive = "deleted_at"

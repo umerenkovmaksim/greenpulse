@@ -19,7 +19,81 @@ def ref(model, **kwargs):
     return m.ForeignKey(model, on_delete=m.PROTECT, **kwargs)
 
 
+class Organization(m.Model):
+    name = m.CharField(max_length=90, unique=True)
+    demo = m.BooleanField(default=False)
+    initialized = m.BooleanField(default=False)
+
+
+class Membership(m.Model):
+    user = ref(User)
+    organization = ref(Organization)
+    role = m.CharField(
+        max_length=12, choices=[(v, v) for v in ("admin", "operator", "observer")]
+    )
+    enabled = m.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            m.UniqueConstraint(fields=["user", "organization"], name="org_member")
+        ]
+
+
+PROTOCOLS = {
+    "mqtt": "MQTT",
+    "http": "HTTP / REST",
+    "webhook": "Webhook",
+    "tcp": "Modbus TCP",
+    "rtu": "Modbus RTU",
+    "opc": "OPC UA",
+    "coap": "CoAP",
+    "zigbee": "Zigbee2MQTT",
+    "lora": "LoRaWAN",
+    "ble": "Bluetooth LE",
+}
+
+
+class Gateway(m.Model):
+    organization = ref(Organization)
+    name = m.CharField(max_length=90)
+    protocol = m.CharField(max_length=12, choices=PROTOCOLS)
+    endpoint = m.CharField(max_length=300)
+    username = m.CharField(max_length=100, blank=True)
+    credential = m.TextField(blank=True)
+    emulated = m.BooleanField(default=False)
+    enabled = m.BooleanField(default=True)
+    updated_at = m.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            m.UniqueConstraint(fields=["organization", "name"], name="org_gateway")
+        ]
+
+
+class Channel(m.Model):
+    gateway = ref(Gateway)
+    name = m.CharField(max_length=90)
+    metric = m.CharField(max_length=20, choices=[(v, v) for v in LIMITS])
+    address = m.CharField(max_length=180)
+    field = m.CharField(max_length=120, blank=True, default="value")
+    scale = m.FloatField(default=1)
+    offset = m.FloatField(default=0)
+    timeout = m.PositiveIntegerField(default=20)
+    last_at = date()
+    last_value = m.FloatField(null=True)
+    error = m.CharField(max_length=180, blank=True)
+    updated_at = m.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            m.UniqueConstraint(
+                fields=["gateway", "address", "field"], name="unique_signal"
+            )
+        ]
+
+
 class Greenhouse(m.Model):
+    organization = ref(Organization, default=1)
     name = m.CharField(max_length=80)
     description = m.TextField(blank=True)
     archived_at = date()
@@ -27,7 +101,9 @@ class Greenhouse(m.Model):
     class Meta:
         constraints = [
             m.UniqueConstraint(
-                fields=["name"], condition=m.Q(archived_at=None), name="active_name"
+                fields=["organization", "name"],
+                condition=m.Q(archived_at=None),
+                name="active_name",
             )
         ]
 
@@ -54,7 +130,23 @@ class Zone(m.Model):
 
 class Sensor(m.Model):
     zone = ref(Zone)
-    code = m.CharField(max_length=40, unique=True)
+    code = m.CharField(max_length=40)
+    organization = ref(Organization, default=1)
+    channel = ref(Channel, null=True, blank=True)
+    x = m.PositiveSmallIntegerField(default=50)
+    y = m.PositiveSmallIntegerField(default=50)
+    bound_at = m.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            m.UniqueConstraint(fields=["organization", "code"], name="org_sensor"),
+            m.UniqueConstraint(
+                fields=["channel"],
+                condition=m.Q(deleted_at=None),
+                name="exclusive_sensor_channel",
+            ),
+        ]
+
     name = m.CharField(max_length=80)
     description = m.TextField(blank=True)
     metric = m.CharField(max_length=20, choices=[(v, v) for v in LIMITS])
@@ -84,6 +176,8 @@ class Reading(m.Model):
     value = m.FloatField()
     low = m.FloatField()
     high = m.FloatField()
+    x = m.PositiveSmallIntegerField(null=True)
+    y = m.PositiveSmallIntegerField(null=True)
     source = m.CharField(max_length=16, default="auto")
 
     class Meta:
@@ -119,7 +213,7 @@ class Alert(m.Model):
 class SimulationRun(m.Model):
     sensor = ref(Sensor)
     kind = m.CharField(
-        max_length=12, choices=[(v, v) for v in ("heat", "dry", "offline")]
+        max_length=12, choices=[(v, v) for v in ("heat", "dry", "offline", "draft")]
     )
     created_by = ref(User)
     stage = m.PositiveIntegerField(default=0)

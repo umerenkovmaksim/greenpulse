@@ -1,6 +1,6 @@
 from drf_spectacular.utils import extend_schema
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.models import User, Group
+from django.contrib.auth.models import User
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
 from django.utils.decorators import method_decorator
@@ -12,7 +12,8 @@ from rest_framework.exceptions import ValidationError, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from .monitoring import Conflict
 
-from .access import ROLES, role
+from .access import ROLES, resolve, memberships
+from .models import Membership, Organization
 
 
 def errors(exc, context):
@@ -60,27 +61,57 @@ class Profile(sz.ModelSerializer):
         fields = ["id", "username", "role", "is_active", "password"]
 
     def to_representation(self, obj):
-        obj.role = role(obj)
-        return super().to_representation(obj)
+        request = self.context["request"]
+        m = Membership.objects.get(user=obj, organization=request.org)
+        result = {
+            "id": obj.pk,
+            "role": m.role,
+            "username": obj.username,
+            "is_active": m.enabled and obj.is_active,
+        }
+        if self.context.get("session"):
+            result.update(
+                organization=request.org.pk,
+                organizations=[
+                    {
+                        "id": x.organization_id,
+                        "name": x.organization.name,
+                        "role": x.role,
+                        "demo": x.organization.demo,
+                    }
+                    for x in memberships(obj)
+                ],
+            )
+        return result
 
     def create(self, data):
         r = data.pop("role")
         if not data.get("password"):
             raise ValidationError({"password": "Укажите пароль"})
+        enabled = data.pop("is_active", True)
         user = User.objects.create_user(**data)
-        user.groups.set([Group.objects.get_or_create(name=r)[0]])
+        Membership.objects.create(
+            user=user, role=r, organization=self.context["request"].org, enabled=enabled
+        )
         return user
 
     def update(self, user, data):
         if set(self.initial_data) - {"role", "is_active"}:
             raise ValidationError("Можно менять только роль и активность")
-        r = data.get("role", role(user))
-        user.is_active = data.get("is_active", user.is_active)
-        user.groups.set([Group.objects.get_or_create(name=r)[0]])
-        user.save()
-        if not User.objects.filter(is_active=True, groups__name="admin").exists():
+        org = self.context["request"].org
+        m = Membership.objects.get(organization=org, user=user)
+        m.enabled = data.get("is_active", m.enabled)
+        m.role = data.get("role", m.role)
+        m.save()
+        if not Membership.objects.filter(
+            organization=org, role="admin", enabled=True, user__is_active=True
+        ).exists():
             raise Conflict("Нужен хотя бы один активный администратор")
         return user
+
+
+def session(request, user):
+    return Profile(user, context={"request": request, "session": True}).data
 
 
 class Users(
@@ -94,9 +125,14 @@ class Users(
     serializer_class = Profile
     admin_only = True
 
+    def get_queryset(self):
+        return self.queryset.filter(
+            membership__organization=getattr(self.request, "org", None)
+        )
+
     def partial_update(self, request, *args, **kwargs):
-        list(User.objects.select_for_update().order_by("pk"))
-        if role(request.user) != "admin":
+        Organization.objects.select_for_update().get(pk=request.org.pk)
+        if resolve(request, request.user) != "admin":
             raise PermissionDenied()
         return super().partial_update(request, *args, **kwargs)
 
@@ -129,10 +165,10 @@ class Login(APIView):
         form = Credentials(data=request.data)
         form.is_valid(raise_exception=True)
         user = authenticate(request, **form.validated_data)
-        if not user or not role(user):
+        if not user or not resolve(request, user):
             raise ValidationError("Неверные данные или учётная запись отключена")
         login(request, user)
-        return Response(Profile(user).data)
+        return Response(session(request, user))
 
 
 @extend_schema(request=None, responses={204: None})
@@ -149,7 +185,7 @@ class Me(APIView):
     serializer_class = Profile
 
     def get(self, request):
-        return Response(Profile(request.user).data)
+        return Response(session(request, request.user))
 
 
 def csrf_failure(request, reason=""):
