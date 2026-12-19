@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
-  title: Микроклимат
-  version: '1.0'
+  title: GreenPulse
+  version: '2.0'
 paths:
   /api/v1/alerts/:
     get:
@@ -51,6 +51,12 @@ paths:
         name: zone
         schema:
           type: string
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -72,6 +78,12 @@ paths:
           type: integer
         description: A unique integer value identifying this alert.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -93,6 +105,12 @@ paths:
           type: integer
         description: A unique integer value identifying this alert.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -144,7 +162,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Profile'
+                $ref: '#/components/schemas/SessionData'
           description: ''
   /api/v1/auth/logout/:
     post:
@@ -168,8 +186,332 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Profile'
+                $ref: '#/components/schemas/SessionData'
           description: ''
+      parameters:
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+  /api/v1/channels/:
+    get:
+      operationId: v1_channels_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedChannelDataList'
+          description: ''
+    post:
+      operationId: v1_channels_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChannelData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChannelData'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelData'
+          description: ''
+      parameters:
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+  /api/v1/channels/{id}/:
+    get:
+      operationId: v1_channels_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this channel.
+        required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelData'
+          description: ''
+    patch:
+      operationId: v1_channels_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this channel.
+        required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedChannelData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedChannelData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedChannelData'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelData'
+          description: ''
+    delete:
+      operationId: v1_channels_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this channel.
+        required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/channels/{id}/check/:
+    get:
+      operationId: v1_channels_check_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this channel.
+        required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckResult'
+          description: ''
+  /api/v1/gateways/:
+    get:
+      operationId: v1_gateways_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGatewayDataList'
+          description: ''
+    post:
+      operationId: v1_gateways_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GatewayData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GatewayData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GatewayData'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatewayData'
+          description: ''
+      parameters:
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+  /api/v1/gateways/{id}/:
+    get:
+      operationId: v1_gateways_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this gateway.
+        required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatewayData'
+          description: ''
+    patch:
+      operationId: v1_gateways_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this gateway.
+        required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGatewayData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGatewayData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGatewayData'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GatewayData'
+          description: ''
+    delete:
+      operationId: v1_gateways_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this gateway.
+        required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/greenhouses/:
     get:
       operationId: v1_greenhouses_list
@@ -190,6 +532,12 @@ paths:
         description: A page number within the paginated result set.
         schema:
           type: integer
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -226,6 +574,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/HouseData'
           description: ''
+      parameters:
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
   /api/v1/greenhouses/{id}/:
     get:
       operationId: v1_greenhouses_retrieve
@@ -236,6 +591,12 @@ paths:
           type: integer
         description: A unique integer value identifying this greenhouse.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -256,6 +617,12 @@ paths:
           type: integer
         description: A unique integer value identifying this greenhouse.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       requestBody:
@@ -287,6 +654,12 @@ paths:
           type: integer
         description: A unique integer value identifying this greenhouse.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -294,6 +667,54 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/map/:
+    get:
+      operationId: v1_map_list
+      parameters:
+      - in: query
+        name: greenhouse
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: metric
+        schema:
+          type: string
+          enum:
+          - air
+          - co2
+          - light
+          - soil
+          - temperature
+        required: true
+      - in: query
+        name: minutes
+        schema:
+          type: integer
+          enum:
+          - 1
+          - 15
+          - 5
+          - 60
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MapPoint'
+          description: ''
   /api/v1/overview/:
     get:
       operationId: v1_overview_retrieve
@@ -306,6 +727,12 @@ paths:
         name: zone
         schema:
           type: string
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -346,6 +773,12 @@ paths:
         name: zone
         schema:
           type: string
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -397,6 +830,12 @@ paths:
         name: zone
         schema:
           type: string
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -433,6 +872,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/SensorData'
           description: ''
+      parameters:
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
   /api/v1/sensors/{id}/:
     get:
       operationId: v1_sensors_retrieve
@@ -443,6 +889,12 @@ paths:
           type: integer
         description: A unique integer value identifying this sensor.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -463,6 +915,12 @@ paths:
           type: integer
         description: A unique integer value identifying this sensor.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       requestBody:
@@ -494,6 +952,12 @@ paths:
           type: integer
         description: A unique integer value identifying this sensor.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -511,6 +975,12 @@ paths:
           type: integer
         description: A unique integer value identifying this sensor.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -531,6 +1001,12 @@ paths:
           type: integer
         description: A unique integer value identifying this sensor.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       requestBody:
@@ -567,6 +1043,12 @@ paths:
         description: A page number within the paginated result set.
         schema:
           type: integer
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -603,6 +1085,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/RunData'
           description: ''
+      parameters:
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
   /api/v1/simulation/runs/{id}/stop/:
     post:
       operationId: v1_simulation_runs_stop_create
@@ -613,6 +1102,12 @@ paths:
           type: integer
         description: A unique integer value identifying this simulation run.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -634,6 +1129,12 @@ paths:
         description: A page number within the paginated result set.
         schema:
           type: integer
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -670,6 +1171,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Profile'
           description: ''
+      parameters:
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
   /api/v1/users/{id}/:
     get:
       operationId: v1_users_retrieve
@@ -680,6 +1188,12 @@ paths:
           type: integer
         description: A unique integer value identifying this пользователь.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -700,6 +1214,12 @@ paths:
           type: integer
         description: A unique integer value identifying this пользователь.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       requestBody:
@@ -722,6 +1242,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/Profile'
           description: ''
+  /api/v1/users/link/:
+    post:
+      operationId: v1_users_link_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessData'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AccessData'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccessData'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+      parameters:
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
   /api/v1/zones/:
     get:
       operationId: v1_zones_list
@@ -746,6 +1299,12 @@ paths:
         description: A page number within the paginated result set.
         schema:
           type: integer
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -782,6 +1341,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ZoneData'
           description: ''
+      parameters:
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
   /api/v1/zones/{id}/:
     get:
       operationId: v1_zones_retrieve
@@ -792,6 +1358,12 @@ paths:
           type: integer
         description: A unique integer value identifying this zone.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -812,6 +1384,12 @@ paths:
           type: integer
         description: A unique integer value identifying this zone.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       requestBody:
@@ -843,6 +1421,12 @@ paths:
           type: integer
         description: A unique integer value identifying this zone.
         required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
       tags:
       - v1
       security:
@@ -852,6 +1436,108 @@ paths:
           description: No response body
 components:
   schemas:
+    AccessData:
+      type: object
+      properties:
+        username:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - role
+      - username
+    ChannelData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 90
+        gateway:
+          type: integer
+        metric:
+          $ref: '#/components/schemas/MetricEnum'
+        address:
+          type: string
+          maxLength: 180
+        field:
+          type: string
+          maxLength: 120
+        timeout:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        scale:
+          type: number
+          format: double
+        offset:
+          type: number
+          format: double
+        last_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        last_value:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        error:
+          type: string
+          readOnly: true
+        sensor:
+          type: integer
+          nullable: true
+          readOnly: true
+        protocol:
+          type: string
+          readOnly: true
+        gateway_name:
+          type: string
+          readOnly: true
+        emulated:
+          type: boolean
+          readOnly: true
+        connected:
+          type: boolean
+          readOnly: true
+      required:
+      - address
+      - connected
+      - emulated
+      - error
+      - gateway
+      - gateway_name
+      - id
+      - last_at
+      - last_value
+      - metric
+      - name
+      - protocol
+      - sensor
+    CheckResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        value:
+          type: number
+          format: double
+          nullable: true
+        error:
+          type: string
+      required:
+      - at
+      - error
+      - ok
+      - value
     Credentials:
       type: object
       properties:
@@ -901,6 +1587,30 @@ components:
           allOf:
           - $ref: '#/components/schemas/Limits'
           readOnly: true
+        channel:
+          type: integer
+          nullable: true
+        x:
+          type: integer
+          maximum: 100
+          minimum: 0
+        y:
+          type: integer
+          maximum: 100
+          minimum: 0
+        protocol:
+          type: string
+          readOnly: true
+          default: demo
+        emulated:
+          type: boolean
+          readOnly: true
+          default: false
+        bound_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         trend:
           type: array
           items:
@@ -910,13 +1620,16 @@ components:
           type: string
           nullable: true
       required:
+      - bound_at
       - code
       - deleted_at
       - deleted_by
+      - emulated
       - id
       - last_seen
       - metric
       - name
+      - protocol
       - source
       - threshold
       - trend
@@ -991,6 +1704,39 @@ components:
         * `low` - low
         * `high` - high
         * `offline` - offline
+    GatewayData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 90
+        protocol:
+          $ref: '#/components/schemas/ProtocolEnum'
+        endpoint:
+          type: string
+          maxLength: 300
+        username:
+          type: string
+          maxLength: 100
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 512
+        secured:
+          type: boolean
+          readOnly: true
+        enabled:
+          type: boolean
+        emulated:
+          type: boolean
+      required:
+      - id
+      - name
+      - protocol
+      - secured
     History:
       type: object
       properties:
@@ -1063,6 +1809,48 @@ components:
       - low
       - updated_at
       - updated_by
+    MapPoint:
+      type: object
+      properties:
+        id:
+          type: integer
+        zone:
+          type: integer
+        x:
+          type: integer
+        y:
+          type: integer
+        code:
+          type: string
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        state:
+          type: string
+        value:
+          type: number
+          format: double
+          nullable: true
+        delta:
+          type: number
+          format: double
+          nullable: true
+        warning:
+          type: object
+          additionalProperties: {}
+          nullable: true
+      required:
+      - at
+      - code
+      - delta
+      - id
+      - state
+      - value
+      - warning
+      - x
+      - y
+      - zone
     MetricEnum:
       enum:
       - temperature
@@ -1077,6 +1865,22 @@ components:
         * `soil` - soil
         * `light` - light
         * `co2` - co2
+    OrgData:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        demo:
+          type: boolean
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - demo
+      - id
+      - name
+      - role
     Overview:
       type: object
       properties:
@@ -1110,6 +1914,29 @@ components:
       - time
       - updated
       - zones
+    PaginatedChannelDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelData'
     PaginatedEventDataList:
       type: object
       required:
@@ -1133,6 +1960,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EventData'
+    PaginatedGatewayDataList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GatewayData'
     PaginatedHouseDataList:
       type: object
       required:
@@ -1248,6 +2098,92 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ZoneData'
+    PatchedChannelData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 90
+        gateway:
+          type: integer
+        metric:
+          $ref: '#/components/schemas/MetricEnum'
+        address:
+          type: string
+          maxLength: 180
+        field:
+          type: string
+          maxLength: 120
+        timeout:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        scale:
+          type: number
+          format: double
+        offset:
+          type: number
+          format: double
+        last_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        last_value:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        error:
+          type: string
+          readOnly: true
+        sensor:
+          type: integer
+          nullable: true
+          readOnly: true
+        protocol:
+          type: string
+          readOnly: true
+        gateway_name:
+          type: string
+          readOnly: true
+        emulated:
+          type: boolean
+          readOnly: true
+        connected:
+          type: boolean
+          readOnly: true
+    PatchedGatewayData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 90
+        protocol:
+          $ref: '#/components/schemas/ProtocolEnum'
+        endpoint:
+          type: string
+          maxLength: 300
+        username:
+          type: string
+          maxLength: 100
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 512
+        secured:
+          type: boolean
+          readOnly: true
+        enabled:
+          type: boolean
+        emulated:
+          type: boolean
     PatchedHouseData:
       type: object
       properties:
@@ -1343,6 +2279,30 @@ components:
           allOf:
           - $ref: '#/components/schemas/Limits'
           readOnly: true
+        channel:
+          type: integer
+          nullable: true
+        x:
+          type: integer
+          maximum: 100
+          minimum: 0
+        y:
+          type: integer
+          maximum: 100
+          minimum: 0
+        protocol:
+          type: string
+          readOnly: true
+          default: demo
+        emulated:
+          type: boolean
+          readOnly: true
+          default: false
+        bound_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
     PatchedZoneData:
       type: object
       properties:
@@ -1394,6 +2354,30 @@ components:
       - id
       - role
       - username
+    ProtocolEnum:
+      enum:
+      - mqtt
+      - http
+      - webhook
+      - tcp
+      - rtu
+      - opc
+      - coap
+      - zigbee
+      - lora
+      - ble
+      type: string
+      description: |-
+        * `mqtt` - MQTT
+        * `http` - HTTP / REST
+        * `webhook` - Webhook
+        * `tcp` - Modbus TCP
+        * `rtu` - Modbus RTU
+        * `opc` - OPC UA
+        * `coap` - CoAP
+        * `zigbee` - Zigbee2MQTT
+        * `lora` - LoRaWAN
+        * `ble` - Bluetooth LE
     Result:
       type: object
       properties:
@@ -1457,14 +2441,22 @@ components:
       - heat
       - dry
       - offline
+      - draft
       type: string
       description: |-
         * `heat` - heat
         * `dry` - dry
         * `offline` - offline
+        * `draft` - draft
     Sample:
       type: object
       properties:
+        x:
+          type: integer
+          nullable: true
+        y:
+          type: integer
+          nullable: true
         at:
           type: string
           format: date-time
@@ -1533,16 +2525,79 @@ components:
           allOf:
           - $ref: '#/components/schemas/Limits'
           readOnly: true
+        channel:
+          type: integer
+          nullable: true
+        x:
+          type: integer
+          maximum: 100
+          minimum: 0
+        y:
+          type: integer
+          maximum: 100
+          minimum: 0
+        protocol:
+          type: string
+          readOnly: true
+          default: demo
+        emulated:
+          type: boolean
+          readOnly: true
+          default: false
+        bound_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
       required:
+      - bound_at
       - code
       - deleted_at
       - deleted_by
+      - emulated
       - id
       - last_seen
       - metric
       - name
+      - protocol
       - threshold
       - zone
+    SessionData:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          title: Имя пользователя
+          description: Обязательное поле. Не более 150 символов. Только буквы, цифры
+            и символы @/./+/-/_.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        is_active:
+          type: boolean
+          title: Активный
+          description: Отметьте, если пользователь должен считаться активным. Уберите
+            эту отметку вместо удаления учётной записи.
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+        organization:
+          type: integer
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrgData'
+      required:
+      - id
+      - organization
+      - organizations
+      - role
+      - username
     ZoneData:
       type: object
       properties:

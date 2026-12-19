@@ -64,16 +64,16 @@
 <!-- D1 -->
 <g id="node4" class="node">
 <title>D1</title>
-<polygon fill="#fff3d4" stroke="#cc953b" stroke-width="1.5" points="720.87,-0.5 720.87,-69.44 865.17,-69.44 865.17,-0.5 720.87,-0.5"/>
+<polygon fill="#fff3d4" stroke="#cc953b" stroke-width="1.5" points="674.37,-0.5 674.37,-69.44 911.67,-69.44 911.67,-0.5 674.37,-0.5"/>
 <text xml:space="preserve" text-anchor="middle" x="793.02" y="-46.78" font-family="Arial" font-size="14.00" fill="#163e37">D1</text>
-<polyline fill="none" stroke="#cc953b" stroke-width="1.5" points="720.87,-34.97 865.17,-34.97"/>
-<text xml:space="preserve" text-anchor="middle" x="793.02" y="-12.31" font-family="Arial" font-size="14.00" fill="#163e37">Объекты и пороги</text>
+<polyline fill="none" stroke="#cc953b" stroke-width="1.5" points="674.37,-34.97 911.67,-34.97"/>
+<text xml:space="preserve" text-anchor="middle" x="793.02" y="-12.31" font-family="Arial" font-size="14.00" fill="#163e37">Объекты, подключения и пороги</text>
 </g>
 <!-- D1&#45;&gt;P1 -->
 <g id="edge3" class="edge">
 <title>D1&#45;&gt;P1</title>
-<path fill="none" stroke="#526b79" d="M865.63,-46.7C939.92,-58.86 1056.84,-78 1141.45,-91.85"/>
-<polygon fill="#526b79" stroke="#526b79" points="1140.99,-94.44 1148.81,-93.06 1141.84,-89.26 1140.99,-94.44"/>
+<path fill="none" stroke="#526b79" d="M912.18,-54.32C983.29,-65.96 1073,-80.65 1141.52,-91.86"/>
+<polygon fill="#526b79" stroke="#526b79" points="1140.87,-94.42 1148.69,-93.04 1141.72,-89.24 1140.87,-94.42"/>
 <text xml:space="preserve" text-anchor="middle" x="1023.72" y="-85.77" font-family="Arial" font-size="12.00" fill="#233c4d"> F13 границы </text>
 </g>
 <!-- D3 -->

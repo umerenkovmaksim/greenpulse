@@ -5,7 +5,7 @@ edge [color="#526b79" arrowsize=.75 fontname="Arial" fontsize=12 fontcolor="#233
 E1 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Сотрудник"];
 E2 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="2.0 Приём"];
 E3 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="1.0 Настройка"];
-D1 [shape=record fillcolor="#fff3d4" color="#cc953b" label="D1 | Объекты и пороги"];
+D1 [shape=record fillcolor="#fff3d4" color="#cc953b" label="D1 | Объекты, подключения и пороги"];
 D3 [shape=record fillcolor="#fff3d4" color="#cc953b" label="D3 | Тревоги"];
 P1 [shape=ellipse label="3.1 Классифицировать"];
 P2 [shape=ellipse label="3.2 Найти эпизод"];

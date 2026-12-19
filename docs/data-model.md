@@ -4,20 +4,24 @@
 
 ![ER](diagrams/er.svg)
 
-Схема объясняет, почему журнал сохраняет прежнюю зону при переносе оборудования. Обозначение PK выделяет первичный ключ, FK указывает ссылку, UQ — уникальное поле, знак вопроса — допустимость NULL. Стрелка идёт от родительской записи к зависимой, кратность у источника означает число родителей для одной зависимой строки. У каждой теплицы от нуля до многих зон, у каждой зоны от нуля до многих датчиков. Для каждого нового датчика сервис создаёт один порог в той же транзакции. Для датчика допускается много точек, эпизодов и запусков. Отдельная ссылка на зону в Reading и Alert сохраняет принадлежность исторических записей. Смена текста названия зоны видна и в истории, поскольку хранится её ключ. Для учётной записи приложение выбирает одну роль через стандартную связь групп Django.
+Схема объясняет, почему журнал сохраняет прежнюю зону при переносе оборудования. Обозначение PK выделяет первичный ключ, FK указывает ссылку, UQ — уникальное поле, знак вопроса — допустимость NULL. Стрелка идёт от родительской записи к зависимой, кратность у источника означает число родителей для одной зависимой строки. У каждой теплицы от нуля до многих зон, у каждой зоны от нуля до многих датчиков. Для каждого нового датчика сервис создаёт один порог в той же транзакции. Для датчика допускается много точек, эпизодов и запусков. Отдельная ссылка на зону в Reading и Alert сохраняет принадлежность исторических записей. Смена текста названия зоны видна и в истории, поскольку хранится её ключ. У каждой пары пользователя и организации одна роль в Membership. При миграции исходные роли скопированы из групп Django.
 
 [Исходник](diagrams/er.dot) · [Модели](../backend/core/models.py) · [Начальная миграция](../backend/core/migrations/0001_initial.py)
 
 |Модель|Таблица|Условия|
 |---|---|---|
-|Greenhouse|core_greenhouse|Уникальное имя среди действующих|
+|Greenhouse|core_greenhouse|Уникальное имя среди действующих в организации|
 |Zone|core_zone|Имя и положительная позиция уникальны внутри действующей теплицы среди активных зон|
-|Sensor|core_sensor|Код уникален и после удаления|
+|Sensor|core_sensor|Код уникален в организации и после удаления|
 |Threshold|core_threshold|Один FK на датчик, low строго меньше high|
 |Reading|core_reading|Уникальная пара sensor_id и at, индекс zone_id и at|
 |Alert|core_alert|Одна незавершённая запись на sensor_id и kind|
 |SimulationRun|core_simulationrun|Один активный запуск на sensor_id|
-|User, Group|auth_user, auth_group, auth_user_groups|Встроенная связь M:N, приложение выдаёт одну группу из трёх|
+|User|auth_user|Единая учётная запись|
+|Organization|core_organization|Уникальное название|
+|Membership|core_membership|Одна запись на организацию и пользователя|
+|Gateway|core_gateway|Имя уникально в организации|
+|Channel|core_channel|Адрес и поле уникальны на шлюзе, один неснятый датчик на канал|
 
 ## Словарь
 
@@ -71,10 +75,26 @@
 |SimulationRun.stage|integer|Да|3|Индекс этапа от нуля|
 |SimulationRun.started_at|время|Да|18:59|Старт|
 |SimulationRun.ended_at|время|Нет|19:02|Остановка|
-|User.id, Group.id|integer PK|Да|2|Идентификатор пользователя или группы|
+|User.id|integer PK|Да|2|Идентификатор пользователя|
 |User.username|varchar(150)|Да|operator|Логин|
 |User.password|varchar(128)|Да|PBKDF2…|Кодированный хеш Django|
 |User.is_active|boolean|Да|true|Доступ к входу|
-|Group.name|varchar(150)|Да|operator|Роль приложения|
+|Organization.name|varchar(90)|Да|GreenPulse Demo|Название|
+|Organization.demo, initialized|boolean|Да|true|Демоорганизация, загрузка выполнена|
+|Membership.user_id, organization_id|integer FK, bigint FK|Да|1, 2|Доступ сотрудника|
+|Membership.role, enabled|varchar(12), boolean|Да|operator, true|Роль и допуск|
+|Greenhouse, Sensor, Gateway → organization_id|bigint FK|Да|1|Владелец|
+|Gateway.name, protocol, endpoint|varchar(90, 12, 300)|Да|Стенд, mqtt, mqtt://broker:1883|Имя, интерфейс, адрес|
+|Gateway.username, credential|varchar(100), text|Нет|operator, скрыт|Логин и зашифрованный секрет|
+|Gateway.emulated, enabled|boolean|Да|true, true|Эмуляция и включение|
+|Gateway.updated_at, Channel.updated_at|время|Да|17:20|Версия конфигурации|
+|Channel.gateway_id|bigint FK|Да|1|Подключение|
+|Channel.name, metric, address|varchar(90, 20, 180)|Да|Вход, temperature, room/t|Имя, величина и адрес|
+|Channel.field|varchar(120)|Нет|value|Путь к значению|
+|Channel.scale, offset, timeout|float8, float8, integer|Да|1, 0, 15|Преобразование и ожидание в секундах|
+|Channel.last_at, last_value, error|время, float8, varchar(180)|Нет|17:21, 22.8, пусто|Диагностика|
+|Sensor.channel_id, bound_at|bigint FK, время|Нет|5, 17:20|Источник и начало размещения|
+|Sensor.x, y|smallint|Да|10, 88|Координаты внутри зоны от 0 до 100|
+|Reading.x, y|smallint|Нет|10, 88|Положение при замере, пусто в старом архиве|
 
 Внешние ключи предметной области защищены от каскадного удаления через PROTECT. Причины окончания включают normal, connected, opposite, moved, disabled и retired. Отсутствие сигнала не создаёт нулевого измерения. Время подтверждения и завершения независимо допускает NULL.

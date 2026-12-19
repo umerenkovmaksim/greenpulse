@@ -1,29 +1,29 @@
 # Связь проектных моделей с реализацией
 
-Все модули Python указаны относительно `backend/core/`, компоненты React относительно `frontend/src/`. HTTP-пути приведены относительно `/api/v1/`. [Связь ER с таблицами](data-model.md) охватывает все семь моделей и стандартные таблицы доступа.
+Все модули Python указаны относительно `backend/core/`, компоненты React относительно `frontend/src/`. HTTP-пути приведены относительно `/api/v1/`. [Связь ER с таблицами](data-model.md) охватывает все одиннадцать моделей и стандартные таблицы доступа.
 
 |IDEF0|Код|Действие или результат|
 |---|---|---|
 |A0|urls.py, main.tsx|Войти и открыть обзор|
 |A1|facilities.py, simulation.start|Создать датчик, настроить порог, включить сценарий|
-|A2|management/commands/simulate.py, simulation.tick|Сформировать очередной сигнал|
+|A2|management/commands/simulate.py, iot/transport.py, iot/ingest.py|Получить очередной сигнал|
 |A3|monitoring.py|Записать показание и обработать отклонение|
 |A31|record, check_signal|Проверить время и шкалу|
 |A32|record, Sensor.threshold|Сравнить с low и high|
 |A33|record, acknowledge, interrupt|Изменить эпизод|
-|A4|api.Overview, Readings, Alerts, Dashboard.tsx, Glasshouse.tsx, History.tsx|Показать схему, график и журнал|
+|A4|api.Overview, Readings, Alerts, Dashboard.tsx, HeatMap.tsx, map.py, History.tsx|Показать карту, график и журнал|
 
 |DFD|Где проверить поток|
 |---|---|
 |F1|POST sensors/, PATCH sensors/{id}/threshold/, POST simulation/runs/|
 |F2|POST alerts/{id}/acknowledge/|
-|F3|GET overview/, readings/, alerts/|
+|F3|GET overview/, readings/, alerts/, map/|
 |F4|JSON из api.py → Dashboard и Events|
-|F5|simulation.tick читает Sensor, Threshold, SimulationRun|
-|F6|tick → record или check_signal|
+|F5|simulation.tick и iot.ingest.emit_values читают Sensor, Threshold, SimulationRun. snapshot читает Channel и Gateway|
+|F6|accept или tick → record, tick → check_signal|
 |F7|facilities.Resource, Limits → core_sensor, core_zone, core_greenhouse, core_threshold|
 |F8|start и stop → core_simulationrun|
-|F9|simulation.tick читает stage|
+|F9|simulation.tick и emit_values читают stage|
 |F10|record читает metric, zone_id|
 |F11|Reading.objects.create → core_reading|
 |F12|record получает value и at, check_signal получает at|
@@ -44,7 +44,15 @@
 |B2|Оператор проверяет зону в Dashboard, открывает Incident|
 |B3|Кнопка «Принять в работу» отправляет POST alerts/{id}/acknowledge/|
 |B4|monitoring.acknowledge сохраняет первого сотрудника под блокировкой|
-|B5|simulate продолжает такты, stop регистрирует точку restore|
+|B5|simulate или telemetry продолжает такты, stop возобновляет фон|
 |B6|record выставляет ended_at, reason=normal, Events показывает результат|
 
-В перспективе возможны реальные датчики, управление поливом и внешние уведомления. В текущую модель их функции не входят.
+## Расширение GreenPulse
+
+|Задача|Реализация|Проверка|
+|---|---|---|
+|Изоляция данных|access.py, accounts.py, Membership и заголовок X-Organization|test_isolation, test_share_user и настройка пустой организации в браузере|
+|Приём показаний|connections.py, iot/transport.py, iot/ingest.py|test_channels, test_webhook_secret, [проверка стенда](../scripts/check_stand.py)|
+|Размещение и сравнение|facilities.py, map.py, HeatMap.tsx|test_position, test_local_warning и сценарий «Сквозняк у двери»|
+
+Испытания приборов на объекте, управление поливом и внешние уведомления выходят за границы стенда.

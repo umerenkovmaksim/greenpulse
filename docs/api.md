@@ -4,8 +4,15 @@
 
 Адреса ниже относятся к `/api/v1/`. Тела и ответы используют JSON. Браузер передаёт сеанс в cookie sessionid с HttpOnly. Для входа запросить `GET auth/csrf/`, затем отправить `POST auth/login/` с username и password и заголовком X-CSRFToken из cookie csrftoken. После входа Django обновляет токен. Для каждого изменения брать его актуальное значение. Проверка профиля выполняется через `GET auth/me/`, выход через `POST auth/logout/`. При code=session требуется вход. Все запросы выполняются с того же origin.
 
+В ответах входа и профиля `organizations` содержит доступные организации и роли, `organization` — текущий ID. Отправляйте `X-Organization` с ID доступной организации при каждом запросе. Без заголовка используется первая доступная. Интерфейс хранит выбор в пределах вкладки.
+
 |Ресурс|Операции и ограничения|
 |---|---|
+|users/link/|POST username, role. Выдать сотруднику другой управляемой организации доступ к текущей|
+|gateways/|GET, POST и GET, PATCH, DELETE по ID. Только администратор. password доступен для записи|
+|channels/|GET, POST и GET, PATCH, DELETE по ID. Изменения разрешены администратору, конфигурацию занятого канала сначала требуется отвязать|
+|channels/{id}/check/|GET возвращает ok, at, value и error последнего обмена|
+|map/|GET с greenhouse, metric и необязательным minutes из 1, 5, 15, 60. В ответе точки с координатами, текущим значением, изменением и предупреждением|
 |greenhouses/, zones/|Все читают. Администратор создаёт POST, изменяет PATCH {id}/ и архивирует DELETE {id}/. Фильтры archive и greenhouse для зон|
 |sensors/|Читают все, изменяют администратор и оператор. Фильтры greenhouse, zone, metric, status, search, archive. status принимает enabled, disabled, alert, offline|
 |sensors/{id}/threshold/|GET для всех. PATCH low и high только для администратора|
@@ -14,7 +21,7 @@
 |readings/|GET с обязательным sensor, дополнительно zone, from, to, after, raw. Время ISO 8601, конец по умолчанию сейчас, начало за час до конца, максимум 7 суток. after — ID последней записи, raw=1 отключает группировку|
 |alerts/|GET с greenhouse, zone, sensor, kind, status, hours либо from и to. Статусы new, accepted, open, closed. GET {id}/ возвращает детали|
 |alerts/{id}/acknowledge/|POST без тела для оператора и администратора. Повтор до закрытия возвращает первое подтверждение|
-|simulation/runs/|GET и POST администратора. active=1 для текущих. POST {id}/stop/ записывает точку восстановления|
+|simulation/runs/|GET и POST администратора. active=1 для текущих. Виды heat, dry, offline и draft. POST {id}/stop/ возобновляет фон, подключённый прибор передаёт следующее измерение сам|
 
 Списки справочников, пользователей, тревог и запусков разбиты по 25 записей. Параметр page начинается с единицы. В ответе count, next, previous, results. Для справочников доступна ordering по id и name, для журнала — по started_at, ended_at, id. Дефис перед полем задаёт убывание. Для архива archive=only выбирает снятые записи, archive=all включает оба состояния. Временной ряд и обзор используют собственные составные ответы.
 
