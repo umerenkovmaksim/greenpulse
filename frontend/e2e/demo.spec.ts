@@ -174,3 +174,89 @@ test("отказ датчика, восстановление и отсутст�
   await expect(p.locator(".swagger-ui .opblock").first()).toBeVisible();
   expect(external).toEqual([]);
 });
+test("карта изменений, сквозняк и подключение", async ({ page: p }) => {
+  await login(p, "admin");
+  await p.getByRole("tab", { name: "Динамика" }).click();
+  await expect(p.locator(".probe")).toHaveCount(20);
+  await p.getByLabel("Интервал сравнения").selectOption("5");
+  await p.locator(".probe[title^='GH1-2-TEM-4 ']").click();
+  await expect(p.locator(".legend")).toContainText("GH1-2-TEM-4");
+  await p.getByRole("link", { name: "Подключения" }).click();
+  await expect(p.locator(".gateway-menu button")).toHaveCount(10, {
+    timeout: 10000,
+  });
+  await expect(p.locator(".channel").first()).toContainText("На связи", {
+    timeout: 10000,
+  });
+  await p.screenshot({ path: "test-results/connections.png" });
+  await p.getByRole("link", { name: "Симуляция" }).click();
+  await p.locator(".scenarios section").nth(2).getByRole("button").click();
+  const stop = p.getByRole("button", { name: "Вернуть в норму" });
+  try {
+    await expect(stop).toBeVisible();
+    await p.getByRole("link", { name: "Обзор" }).click();
+    await p.getByRole("tab", { name: "Динамика" }).click();
+    await expect(
+      p.locator(".advice").filter({ hasText: "GH1-2-TEM-3" }),
+    ).toContainText("сквозняка", {
+      timeout: 42000,
+    });
+    await p.locator(".advice").filter({ hasText: "GH1-2-TEM-3" }).click();
+    await expect(p.locator(".legend")).toContainText("GH1-2-TEM-3");
+    await expect(p.locator(".recharts-area-curve").first()).toBeVisible();
+    await p.waitForTimeout(650);
+    await p.screenshot({ path: "test-results/draft.png", fullPage: true });
+  } finally {
+    await p.getByRole("link", { name: "Симуляция" }).click();
+    await stop.click();
+  }
+  await p.getByRole("link", { name: "Обзор" }).click();
+  await expect(
+    p.locator(".advice").filter({ hasText: "GH1-2-TEM-3" }),
+  ).toHaveCount(0, { timeout: 12000 });
+});
+test("настройка с нуля в изолированной организации", async ({ page: p }) => {
+  test.skip(
+    !process.env.GP_EMPTY_TEST,
+    "Проводить только на отдельной копии базы",
+  );
+  await login(p, "admin");
+  await p.getByLabel("Организация").selectOption({ label: "Моя организация" });
+  const button = (name: string) =>
+    p.getByRole("button", { name, exact: true }).first();
+  const dialog = p.getByRole("dialog");
+  async function save(fields: Record<string, string>) {
+    for (const [k, v] of Object.entries(fields))
+      await dialog.locator("[name=" + k + "]").fill(v);
+    await dialog.getByRole("button", { name: "Сохранить" }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+  await expect(p.getByText("Начните с первой теплицы")).toBeVisible();
+  await p.screenshot({ path: "test-results/blank.png" });
+  await button("Открыть теплицы").click();
+  await button("Теплица").click();
+  await save({ name: "Северная" });
+  await button("Зона").click();
+  await save({ name: "Зона 1", crop: "Томаты", position: "1" });
+  await p.getByRole("link", { name: "Подключения" }).click();
+  await button("Новое подключение").click();
+  await save({ name: "Стенд №1" });
+  await button("Канал").click();
+  await save({ name: "Температура" });
+  await expect(p.locator(".channel").first()).toContainText("На связи", {
+    timeout: 15000,
+  });
+  await p.getByRole("link", { name: "Датчики", exact: true }).click();
+  await button("Новый датчик").click();
+  const source = dialog.locator("select[name=channel]");
+  await expect(source.locator("option")).toHaveCount(2);
+  await source.selectOption({ index: 0 });
+  await save({ name: "У входа", code: "GH1-1-TEM" });
+  await p.getByRole("link", { name: "Обзор" }).click();
+  await expect(p.locator(".probe")).toHaveCount(1);
+  await expect(p.locator(".probe")).not.toHaveClass(/absent/, {
+    timeout: 13000,
+  });
+  await p.getByLabel("Организация").selectOption({ label: "GreenPulse Demo" });
+  await expect(p.locator(".probe")).toHaveCount(20);
+});

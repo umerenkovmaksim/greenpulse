@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   Radio,
   Flame,
+  Wind,
   Droplets,
   WifiOff,
   ArrowRight,
@@ -84,16 +85,23 @@ function Filter({
     </select>
   );
 }
-type Field = [string, string, string | number | undefined, (Choices | string)?];
+export type Field = [
+  string,
+  string,
+  string | number | undefined,
+  (Choices | string)?,
+];
 type FormSpec = {
   title: string;
   path: string;
   method?: string;
   fields?: Field[];
   note?: string;
+  channelTypes?: Record<string, string>;
   after?: () => void;
 };
-function useEditor() {
+export function useEditor() {
+  const [metric, filterChannels] = useState("");
   const [spec, open] = useState<FormSpec>();
   const [error, setError] = useState(""),
     [bad, mark] = useState(""),
@@ -103,6 +111,9 @@ function useEditor() {
     focus.current = document.activeElement as HTMLElement;
     setError("");
     mark("");
+    filterChannels(
+      String(s.fields?.find(([key]) => key === "metric")?.[2] || "temperature"),
+    );
     open(s);
   }
   function close() {
@@ -126,6 +137,7 @@ function useEditor() {
             );
             for (const k of ["enabled", "is_active"])
               if (k in data) data[k] = data[k] === "true";
+            if (data.channel === "demo") data.channel = null;
             setBusy(true);
             try {
               await api(spec.path, spec.method || "POST", data);
@@ -151,14 +163,27 @@ function useEditor() {
                 <select
                   name={key}
                   required
+                  key={key === "channel" ? metric : key}
+                  onChange={
+                    key === "metric"
+                      ? (e) => filterChannels(e.target.value)
+                      : undefined
+                  }
                   defaultValue={value}
                   aria-invalid={bad === key}
                 >
-                  {Object.entries(type).map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
+                  {Object.entries(type)
+                    .filter(
+                      ([id]) =>
+                        key !== "channel" ||
+                        id === "demo" ||
+                        spec.channelTypes?.[id] === metric,
+                    )
+                    .map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
                 </select>
               ) : (
                 <Input
@@ -373,11 +398,13 @@ export function Devices() {
     paginate(1);
     filter({ ...q, [key]: value });
   }
+  const channels = useAll<import("./Connections").Channel>("channels/");
   function form(s?: Sensor) {
     edit({
       title: s ? "Изменить датчик" : "Новый датчик",
       path: "sensors/" + (s ? s.id + "/" : ""),
       method: s ? "PATCH" : "POST",
+      channelTypes: Object.fromEntries(channels.map((c) => [c.id, c.metric])),
       note: s ? interrupt : "Система назначит пороги по типу измерения.",
       fields: [
         ["code", "Код", s?.code],
@@ -403,6 +430,24 @@ export function Devices() {
           s?.metric,
           s ? { [s.metric]: metrics[s.metric] } : metrics,
         ],
+        [
+          "channel",
+          "Источник измерений",
+          s?.channel || "demo",
+          {
+            demo: "Демодатчик · автоматический фон",
+            ...Object.fromEntries(
+              channels
+                .filter((c) => !c.sensor || c.sensor === s?.id)
+                .map((c) => [
+                  c.id,
+                  c.gateway_name + " / " + c.name + " · " + metrics[c.metric],
+                ]),
+            ),
+          },
+        ],
+        ["x", "Слева направо, %", s?.x ?? 50, "number"],
+        ["y", "Сверху вниз, %", s?.y ?? 50, "number"],
         ["description", "Описание", s?.description],
       ],
       after: () => set(0),
@@ -604,6 +649,14 @@ export function Devices() {
               Порог {fmt(device.threshold.low)} – {fmt(device.threshold.high)}{" "}
               {units[device.metric]}
             </p>
+            <p>
+              Источник ·{" "}
+              {device.channel
+                ? channels.find((c) => c.id === device.channel)?.gateway_name ||
+                  device.protocol
+                : "Демодатчик"}{" "}
+              · X {device.x}% · Y {device.y}%
+            </p>
             {actions(device)}
             <Plot sensor={device} hours={hours} setHours={period} />
             <Events short filter={"sensor=" + device.id} />
@@ -704,11 +757,18 @@ export function Simulator() {
           const sensors = live.sensors.filter(
             (s) =>
               s.enabled &&
+              (!s.channel || s.emulated) &&
               s.zone === zone?.id &&
-              (k === "offline" || s.metric === (i ? "soil" : "temperature")),
+              (k === "offline" ||
+                s.metric === (k === "dry" ? "soil" : "temperature")),
           );
-          const s = sensors.find((s) => s.id === ids[k]) || sensors[0],
-            Icon = [Flame, Droplets, WifiOff][i];
+          const s =
+              sensors.find((s) => s.id === ids[k]) ||
+              (k === "draft"
+                ? sensors.find((s) => s.x === 10 && s.y === 88)
+                : undefined) ||
+              sensors[0],
+            Icon = [Flame, Droplets, Wind, WifiOff][i];
           const busy = runs.find((r) => r.sensor === s?.id);
           return (
             <section className="panel" key={k}>
@@ -721,6 +781,7 @@ export function Simulator() {
                   [
                     "Температура поднимется выше верхней границы.",
                     "Влажность опустится ниже допустимого минимума.",
+                    "Температура снизится у выбранного датчика. Сравните с соседними за минуту.",
                     "Передача остановится. Через 15 секунд без данных появится тревога.",
                   ][i]
                 }
@@ -840,6 +901,24 @@ export function Accounts() {
   return (
     <>
       <Head title="Пользователи">
+        {user.organizations.filter((o) => o.role === "admin").length > 1 && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              edit({
+                title: "Дать доступ сотруднику",
+                note: "Укажите логин сотрудника из другой организации, которой вы управляете. Роль действует только здесь.",
+                path: "users/link/",
+                fields: [
+                  ["username", "Логин", ""],
+                  ["role", "Роль", "observer", roles],
+                ],
+              })
+            }
+          >
+            Дать доступ
+          </Button>
+        )}
         <Button onClick={() => form()}>
           <Plus />
           Добавить

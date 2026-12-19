@@ -1,3 +1,4 @@
+from rest_framework.decorators import action
 from drf_spectacular.utils import extend_schema
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
@@ -114,6 +115,26 @@ def session(request, user):
     return Profile(user, context={"request": request, "session": True}).data
 
 
+class AccessData(sz.Serializer):
+    username = sz.CharField()
+    role = sz.ChoiceField(choices=ROLES)
+
+
+class OrgData(sz.Serializer):
+    id = sz.IntegerField()
+    name = sz.CharField()
+    demo = sz.BooleanField()
+    role = sz.ChoiceField(choices=ROLES)
+
+
+class SessionData(Profile):
+    organization = sz.IntegerField()
+    organizations = OrgData(many=True)
+
+    class Meta(Profile.Meta):
+        fields = Profile.Meta.fields + ["organization", "organizations"]
+
+
 class Users(
     mixins.ListModelMixin,
     mixins.CreateModelMixin,
@@ -129,6 +150,29 @@ class Users(
         return self.queryset.filter(
             membership__organization=getattr(self.request, "org", None)
         )
+
+    @extend_schema(request=AccessData, responses={201: Profile})
+    @action(detail=False, methods=["post"])
+    def link(self, request):
+        form = AccessData(data=request.data)
+        form.is_valid(raise_exception=True)
+        allowed = (
+            memberships(request.user).filter(role="admin").values("organization_id")
+        )
+        user = User.objects.filter(
+            username=form.validated_data["username"],
+            is_active=True,
+            membership__organization_id__in=allowed,
+            membership__enabled=True,
+        ).first()
+        if not user:
+            raise ValidationError(
+                "Нет такого активного сотрудника в доступных вам для управления организациях"
+            )
+        Membership.objects.create(
+            user=user, organization=request.org, role=form.validated_data["role"]
+        )
+        return Response(self.get_serializer(user).data, status=201)
 
     def partial_update(self, request, *args, **kwargs):
         Organization.objects.select_for_update().get(pk=request.org.pk)
@@ -160,7 +204,7 @@ class Login(APIView):
     permission_classes = [permissions.AllowAny]
     serializer_class = Credentials
 
-    @extend_schema(responses=Profile)
+    @extend_schema(responses=SessionData)
     def post(self, request):
         form = Credentials(data=request.data)
         form.is_valid(raise_exception=True)
@@ -182,7 +226,7 @@ class Logout(APIView):
 
 
 class Me(APIView):
-    serializer_class = Profile
+    serializer_class = SessionData
 
     def get(self, request):
         return Response(session(request, request.user))

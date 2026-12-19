@@ -23,7 +23,7 @@ def background(s, at):
         "soil": 0.49,
         "light": 0.49,
         "co2": 0.33,
-    }[s.metric] + wave
+    }[s.metric] + wave * (0.65 if s.metric == "temperature" else 1)
     return max(
         t.low,
         min(
@@ -39,7 +39,7 @@ def background(s, at):
 def scenario(s, kind, stage):
     low, high = s.threshold.low, s.threshold.high
     if kind == "draft":
-        return max(low, (low + high) / 2 - [0, 1.5, 3, 4][min(stage, 3)])
+        return max(low, background(s, now()) - [0, 1.6, 3.2, 4.5][min(stage, 3)])
     if kind == "heat":
         return [max(low, high - 6), high, min(100, high + 2), min(100, high + 4)][
             min(stage, 3)
@@ -81,11 +81,9 @@ def start(sid, kind, user):
         raise Conflict("Сценарии разрешены только для демонстрационных устройств")
     if s.channel_id and not s.channel.gateway.enabled:
         raise Conflict("Шлюз отключён")
-    if s.channel_id:
-        pass
-    elif kind != "offline":
+    if not s.channel_id and kind != "offline":
         record(s.pk, scenario(s, kind, 0), at, kind)
-    elif not s.last_seen:
+    elif not s.channel_id and not s.last_seen:
         record(s.pk, background(s, at), at)
     return SimulationRun.objects.create(
         sensor=s, kind=kind, stage=0, started_at=at, created_by=user

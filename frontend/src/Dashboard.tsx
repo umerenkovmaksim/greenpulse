@@ -3,13 +3,13 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   ArrowRight,
-  Layers,
+  Building2,
   TriangleAlert,
   WifiOff,
   Minus,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Glasshouse } from "./Glasshouse";
+import { HeatMap } from "./HeatMap";
 import { age, fmt, icons, metrics, units, useApp, type Metric } from "./api";
 import { Plot, Events } from "./History";
 export function Spark({ values }: { values: number[] }) {
@@ -34,7 +34,7 @@ export function Spark({ values }: { values: number[] }) {
   );
 }
 export function Dashboard({ analytics = false }: { analytics?: boolean }) {
-  const { zone, live, select, go, inspect, house } = useApp();
+  const { zone, live, select, go, inspect, house, admin, user } = useApp();
   const nav = useNavigate();
   const [metric, setMetric] = useState<Metric>("temperature");
   const [sid, setSid] = useState(0);
@@ -48,10 +48,19 @@ export function Dashboard({ analytics = false }: { analytics?: boolean }) {
   const alert = live.alerts[0];
   if (!zone || !house)
     return (
-      <section className="panel empty">
-        Здесь ещё нет зон.{" "}
+      <section className="panel start-panel">
+        <Building2 />
+        <small>
+          {user.organizations.find((o) => o.id === user.organization)?.name}
+        </small>
+        <h1>{house ? "Добавьте первую зону" : "Начните с первой теплицы"}</h1>
+        <p>
+          {admin
+            ? "Создайте теплицу и зону, затем настройте источник измерений или добавьте простой демодатчик."
+            : "Здесь пока нет зон. Администратор может добавить их в разделе «Теплицы»."}
+        </p>
         <button className="link" onClick={() => nav("/greenhouses")}>
-          Открыть теплицы
+          Открыть теплицы <ArrowRight />
         </button>
       </section>
     );
@@ -124,7 +133,9 @@ export function Dashboard({ analytics = false }: { analytics?: boolean }) {
                 Icon = icons[m],
                 v = s?.trend.at(-1),
                 delta = (v || 0) - (s?.trend.at(-2) ?? v ?? 0);
-              const alarm = live.alerts.find((e) => e.sensor === s?.id);
+              const alarm = live.alerts.find(
+                (e) => e.zone === zone.id && e.metric === m,
+              );
               const offline = live.alerts.some(
                 (e) => e.sensor === s?.id && e.kind === "offline",
               );
@@ -133,7 +144,10 @@ export function Dashboard({ analytics = false }: { analytics?: boolean }) {
                   key={m}
                   className={"panel metric m" + i + (alarm ? " danger" : "")}
                   aria-pressed={metric === m}
-                  onClick={() => setMetric(m)}
+                  onClick={() => {
+                    setMetric(m);
+                    if (alarm) setSid(alarm.sensor);
+                  }}
                 >
                   <div className="label">
                     <span>{offline ? <WifiOff /> : <Icon />}</span>
@@ -175,32 +189,14 @@ export function Dashboard({ analytics = false }: { analytics?: boolean }) {
           </div>
         )}
         {!analytics && (
-          <section className="panel scheme">
-            <div className="row">
-              <h2>Схема теплицы</h2>
-              <small>
-                <Layers /> {sensors.length} датч. в зоне
-              </small>
-            </div>
-            <div className="drawing">
-              <Glasshouse zones={zones} selected={zone.id} onPick={select} />
-            </div>
-            <div className="zonebar">
-              {zones.map((z) => (
-                <button
-                  key={z.id}
-                  aria-pressed={zone.id === z.id}
-                  onClick={() => select(z.id)}
-                >
-                  <small>
-                    <i className={z.count ? "alarm" : ""} />
-                    {z.name}
-                  </small>
-                  {z.crop}
-                </button>
-              ))}
-            </div>
-          </section>
+          <HeatMap
+            metric={metric}
+            selected={active?.id}
+            pick={(z, id) => {
+              select(z);
+              setSid(id);
+            }}
+          />
         )}
         <Plot
           sensor={active}

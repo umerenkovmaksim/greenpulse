@@ -1,3 +1,5 @@
+import { Network, Building2 } from "lucide-react";
+import { Connections } from "./Connections";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -60,7 +62,7 @@ function Brand() {
       <span>
         <Leaf strokeWidth={2.2} />
       </span>
-      Микроклимат
+      GreenPulse
     </div>
   );
 }
@@ -167,6 +169,7 @@ const links = [
   ["/sensors", "Датчики", Radio],
   ["/analytics", "Аналитика", ChartNoAxesCombined],
   ["/alerts", "Тревоги", Bell],
+  ["/connections", "Подключения", Network],
   ["/simulation", "Симуляция", FlaskConical],
   ["/users", "Пользователи", Users],
 ] as const;
@@ -229,9 +232,27 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
   const sidebar = (
     <>
       <Brand />
+      <div className="org-switch">
+        <Building2 />
+        <select
+          aria-label="Организация"
+          value={user.organization}
+          onChange={(event) => {
+            sessionStorage.gpOrg = event.target.value;
+            window.location.assign("/");
+          }}
+        >
+          {user.organizations.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name}
+            </option>
+          ))}
+        </select>
+        <ChevronDown />
+      </div>
       <nav>
         {links.map(([p, label, Icon], i) =>
-          i >= 5 && !admin ? null : (
+          (i >= 6 && !admin) || (i === 5 && !edit) ? null : (
             <div key={p}>
               {i === 5 && <small>Управление</small>}
               <NavLink to={p} onClick={() => toggle(false)}>
@@ -301,6 +322,7 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
               aria-label="Теплица"
               onChange={(e) => choose(+e.target.value)}
             >
+              {!houses.length && <option value="">Нет теплиц</option>}
               {houses.map((h) => (
                 <option key={h.id} value={h.id}>
                   {h.name}
@@ -310,7 +332,10 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
             <ChevronDown />
           </div>
           <span className="pill">
-            <Activity /> Симуляция
+            <Activity />{" "}
+            {user.organizations.find((o) => o.id === user.organization)?.demo
+              ? "Демостенд"
+              : "Рабочая среда"}
           </span>
           <div className="spacer" />
           <small className="fresh">
@@ -345,6 +370,7 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
             <Route path="/greenhouses" element={<Facilities />} />
             <Route path="/sensors" element={<Devices />} />
             <Route path="/alerts" element={<Alerts />} />
+            {edit && <Route path="/connections" element={<Connections />} />}
             {admin && (
               <>
                 <Route path="/simulation" element={<Simulator />} />
@@ -386,13 +412,18 @@ function App() {
   const back = useRef(loc.pathname === "/login" ? "/" : loc.pathname);
   function reset() {
     client.clear();
+    sessionStorage.removeItem("gpOrg");
+    toast.dismiss();
     set(null);
     nav("/login", { replace: true });
   }
   function check() {
     fail(false);
     api<User>("auth/me/")
-      .then(set)
+      .then((u) => {
+        sessionStorage.gpOrg = String(u.organization);
+        set(u);
+      })
       .catch((e) => {
         if (e.fields) reset();
         else fail(true);
@@ -427,6 +458,7 @@ function App() {
   ) : (
     <Login
       done={(u) => {
+        sessionStorage.gpOrg = String(u.organization);
         set(u);
         nav(back.current, { replace: true });
       }}
@@ -441,3 +473,4 @@ createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </QueryClientProvider>,
 );
+import "./greenpulse.css";

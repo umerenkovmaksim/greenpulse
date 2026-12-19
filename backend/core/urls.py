@@ -1,3 +1,4 @@
+from .map import Map
 from .connections import Gateways, Channels
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
@@ -26,6 +27,7 @@ routes = [
         ("auth/logout", Logout),
         ("auth/me", Me),
         ("overview", Overview),
+        ("map", Map),
         ("readings", Readings),
     ]
 ]

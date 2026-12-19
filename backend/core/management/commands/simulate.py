@@ -1,3 +1,6 @@
+from datetime import timedelta
+from django.db.models import Q
+from django.utils.timezone import now
 from time import sleep, monotonic
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
@@ -10,10 +13,16 @@ class Command(BaseCommand):
             c.execute("SELECT pg_try_advisory_lock(8137005)")
             if not c.fetchone()[0]:
                 raise CommandError("Генератор уже работает")
+            ready = monotonic() + 15
             while True:
                 started = monotonic()
+                candidates = Q(channel=None)
+                if started >= ready:
+                    candidates |= Q(last_seen=None) | Q(
+                        last_seen__lte=now() - timedelta(seconds=10)
+                    )
                 for pk in Sensor.objects.filter(
-                    enabled=True, deleted_at=None
+                    candidates, enabled=True, deleted_at=None
                 ).values_list("pk", flat=True):
                     tick(pk)
                 sleep(max(0, 5 - monotonic() + started))

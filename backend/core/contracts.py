@@ -38,7 +38,27 @@ def overview(events):
     )
 
 
+def organization_header(result, **kwargs):
+    for path, operations in result["paths"].items():
+        if not path.endswith(("/csrf/", "/login/", "/logout/")):
+            for op in operations.values():
+                op.setdefault("parameters", []).extend(
+                    [
+                        dict(
+                            name="X-Organization",
+                            required=False,
+                            description="ID доступной организации. По умолчанию первая доступная.",
+                            schema={"type": "integer"},
+                            **{"in": "header"},
+                        )
+                    ]
+                )
+    return result
+
+
 class Sample(sz.Serializer):
+    x = sz.IntegerField(allow_null=True, required=False)
+    y = sz.IntegerField(allow_null=True, required=False)
     at = sz.DateTimeField()
     value = sz.FloatField(allow_null=True)
     min = sz.FloatField(required=False)

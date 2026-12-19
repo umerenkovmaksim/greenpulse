@@ -135,6 +135,26 @@ class SensorData(sz.ModelSerializer):
             and Zone.objects.select_for_update().get(pk=data["zone"].pk).archived_at
         ):
             raise Conflict("Зона в архиве")
+        # Две точки одной шкалы в одном месте на карте неразличимы.
+        if not self.instance or any(
+            k in data and data[k] != getattr(self.instance, k)
+            for k in ("zone", "x", "y")
+        ):
+            zone = data.get("zone") or self.instance.zone
+            Zone.objects.select_for_update().get(pk=zone.pk)
+            points = Sensor.objects.filter(
+                zone=zone,
+                deleted_at=None,
+                metric=data.get("metric") or self.instance.metric,
+                x=data.get("x", getattr(self.instance, "x", 50)),
+                y=data.get("y", getattr(self.instance, "y", 50)),
+            )
+            if points.exclude(pk=getattr(self.instance, "pk", None)).exists():
+                raise ValidationError(
+                    {
+                        "x": "В этой точке уже есть датчик такого типа. Укажите другие координаты."
+                    }
+                )
         return data
 
     def create(self, data):

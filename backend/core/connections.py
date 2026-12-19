@@ -1,5 +1,7 @@
 """Настройка подключений. Приёмники раскрывают ключ только на время обмена."""
 
+from drf_spectacular.utils import extend_schema
+import secrets
 import base64
 import hashlib
 import math
@@ -48,6 +50,20 @@ def secret(g):
     return cipher().decrypt(g.credential.encode()).decode() if g.credential else ""
 
 
+ENDPOINTS = {
+    "mqtt": "mqtt://broker:1883",
+    "zigbee": "mqtt://broker:1883",
+    "ble": "mqtt://broker:1883",
+    "tcp": "tcp://127.0.0.1:1502",
+    "rtu": "virtual://serial",
+    "http": "http://127.0.0.1:9080",
+    "opc": "opc.tcp://127.0.0.1:4840/greenpulse/",
+    "coap": "coap://127.0.0.1:5683",
+    "lora": "/ingest/",
+    "webhook": "/ingest/",
+}
+
+
 class GatewayData(sz.ModelSerializer):
     password = sz.CharField(
         write_only=True, required=False, max_length=512, trim_whitespace=False
@@ -68,13 +84,22 @@ class GatewayData(sz.ModelSerializer):
             "enabled",
             "emulated",
         ]
-        read_only_fields = ["emulated"]
+        extra_kwargs = {"emulated": {"required": False}}
 
     def get_secured(self, obj) -> bool:
         return bool(obj.credential)
 
     def validate(self, data):
         old = self.instance
+        if old and "emulated" in data:
+            raise ValidationError("Источник подключения нельзя заменить")
+        if not old and data.get("emulated"):
+            data.pop("password", None)
+            data["username"] = ""
+            data["endpoint"] = ENDPOINTS[data["protocol"]]
+            if data["protocol"] in PUSH:
+                data["credential"] = protect(secrets.token_urlsafe(24))
+            return data
         if old and old.emulated:
             if set(self.initial_data) - {"enabled", "name"}:
                 raise ValidationError("Адрес встроенного эмулятора фиксирован")
@@ -85,7 +110,7 @@ class GatewayData(sz.ModelSerializer):
         url = data.get("endpoint", getattr(old, "endpoint", ""))
         if proto in PUSH:
             data["endpoint"] = "/ingest/"
-            if not old and len(data.get("password", "")) < 16:
+            if (not old or "password" in data) and len(data.get("password", "")) < 16:
                 raise ValidationError(
                     {"password": "Укажите токен длиной не менее 16 символов"}
                 )
@@ -158,6 +183,29 @@ class ChannelData(sz.ModelSerializer):
     def get_sensor(self, obj) -> int | None:
         return next((s.pk for s in obj.sensor_set.all() if not s.deleted_at), None)
 
+    def create(self, data):
+        if not data["gateway"].emulated:
+            return super().create(data)
+        c = super().create(dict(data, address=secrets.token_hex(12)))
+        proto = c.gateway.protocol
+        key = f"virtual-{c.pk}"
+        c.field = "value"
+        if proto in ("tcp", "rtu"):
+            key = f"1:{c.pk * 2}:f32"
+        if proto == "opc":
+            key = "ns=2;s=" + key
+        if proto in MQTT:
+            key = proto + "/" + key
+        if proto == "lora":
+            c.field = "uplink_message.decoded_payload." + c.metric
+        if proto == "ble":
+            c.field = "measurements." + c.metric
+        if proto == "zigbee":
+            c.field = c.metric
+        c.address = key
+        c.save()
+        return c
+
     def get_fields(self):
         fields = super().get_fields()
         org = getattr(self.context.get("request"), "org", None)
@@ -171,18 +219,20 @@ class ChannelData(sz.ModelSerializer):
             raise ValidationError("Нельзя менять шлюз канала")
         if old and old.metric != data.get("metric", old.metric):
             raise ValidationError("Тип измерения нельзя изменить")
-        if g.emulated:
-            raise ValidationError(
-                "Для встроенного шлюза используйте подготовленные каналы"
-            )
+        if g.emulated and old and ("address" in data or "field" in data):
+            raise ValidationError("Адрес эмулятора нельзя менять")
         addr = data.get("address", getattr(old, "address", ""))
+        if g.protocol in PUSH and not re.fullmatch(r"[a-zA-Z0-9._-]+", addr):
+            raise ValidationError(
+                "Код отправителя может содержать латинские буквы, цифры, точку, дефис и подчёркивание"
+            )
         if g.protocol in MQTT and any(c in addr for c in "#+"):
             raise ValidationError("Укажите конкретный топик")
         if g.protocol in ("http", "coap") and not re.fullmatch(
             r"[/a-zA-Z0-9._-]+", addr
         ):
             raise ValidationError("Укажите путь к ресурсу")
-        if g.protocol in ("tcp", "rtu"):
+        if not g.emulated and g.protocol in ("tcp", "rtu"):
             if not re.fullmatch(r"\d{1,3}:\d{1,5}:(u16|i16|f32|i32)", addr):
                 raise ValidationError("Формат адреса — 1:0:f32")
             unit, reg, _ = addr.split(":")
@@ -219,10 +269,10 @@ class Connections(
 
     def perform_destroy(self, obj):
         if isinstance(obj, Gateway):
-            if obj.emulated or obj.channel_set.exists():
+            if obj.channel_set.exists():
                 raise Conflict("У шлюза остались каналы или он встроенный")
         else:
-            if obj.gateway.emulated or obj.sensor_set.exists():
+            if obj.sensor_set.exists():
                 raise Conflict("Канал встроенный или привязан к датчику")
         obj.delete()
 
@@ -231,6 +281,13 @@ class Gateways(Connections):
     admin_only = True
     queryset = Gateway.objects.order_by("pk")
     serializer_class = GatewayData
+
+
+class CheckResult(sz.Serializer):
+    ok = sz.BooleanField()
+    at = sz.DateTimeField(allow_null=True)
+    value = sz.FloatField(allow_null=True)
+    error = sz.CharField()
 
 
 class Channels(Connections):
@@ -246,6 +303,7 @@ class Channels(Connections):
             raise Conflict("Сначала отвяжите канал от датчика")
         serializer.save(last_at=None, last_value=None, error="")
 
+    @extend_schema(responses=CheckResult)
     @action(detail=True, methods=["get"])
     def check(self, request, pk=None):
         c = self.get_object()

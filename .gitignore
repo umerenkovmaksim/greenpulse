@@ -7,6 +7,7 @@ __pycache__
 node_modules
 dist
 test-results
+gp-results
 playwright-report
 *.tsbuildinfo
 demo-access.txt

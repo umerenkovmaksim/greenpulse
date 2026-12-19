@@ -10,12 +10,20 @@ from core.monitoring import record, Conflict
 from core.simulation import background, scenario
 
 
+UNITS = {"temperature": "°C", "air": "%", "soil": "%", "light": "лк", "co2": "ppm"}
+
+
 def parse(payload, ch, at):
     if isinstance(payload, dict):
         if "at" in payload:
             at = parse_datetime(str(payload["at"]))
             if not at or not is_aware(at):
                 raise ValueError()
+        if "unit" in payload and payload["unit"] not in (
+            UNITS[ch.metric],
+            {"temperature": "C", "light": "lux"}.get(ch.metric, UNITS[ch.metric]),
+        ):
+            raise ValueError()
         if payload.get("metric", ch.metric) != ch.metric:
             raise ValueError()
         for part in ch.field.split("."):
@@ -127,14 +135,23 @@ def emit_values(at):
             "sensor_id"
         )
     }
-    result = {}
+    from core.models import LIMITS
+
+    result = {
+        c.id: sum(LIMITS[c.metric][:2]) / 2
+        for c in Channel.objects.filter(gateway__emulated=True, sensor__isnull=True)
+    }
     for s in sensors:
         run = runs.get(s.id)
         value = background(s, at)
         if run and not run.ended_at:
             if run.kind == "offline":
                 continue
-            stage = min(3, int(max(0, (at - run.started_at).total_seconds()) // 4))
+            stage = (
+                min(3, run.stage + 1)
+                if s.last_seen and s.last_seen >= run.started_at
+                else 0
+            )
             if run.stage != stage:
                 SimulationRun.objects.filter(pk=run.pk, ended_at=None).update(
                     stage=stage

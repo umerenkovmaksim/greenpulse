@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils.timezone import now
 from core.models import Greenhouse, Zone, Sensor, Reading, Threshold, LIMITS
 from core.simulation import background
-from core.connections import protect
+from core.connections import protect, ENDPOINTS
 from core.models import Organization, Membership, Gateway, Channel, PROTOCOLS
 import secrets
 
@@ -87,24 +87,12 @@ class Command(BaseCommand):
                     )
 
     def connect(self, demo):
-        endpoints = {
-            "mqtt": "mqtt://broker:1883",
-            "zigbee": "mqtt://broker:1883",
-            "ble": "mqtt://broker:1883",
-            "tcp": "tcp://127.0.0.1:1502",
-            "rtu": "virtual://serial",
-            "http": "http://127.0.0.1:9080",
-            "opc": "opc.tcp://127.0.0.1:4840/greenpulse/",
-            "coap": "coap://127.0.0.1:5683",
-            "lora": "/ingest/",
-            "webhook": "/ingest/",
-        }
         gateways = [
             Gateway.objects.create(
                 organization=demo,
                 protocol=k,
                 name=name + " · Стенд",
-                endpoint=endpoints[k],
+                endpoint=ENDPOINTS[k],
                 emulated=True,
                 credential=protect(secrets.token_urlsafe(24))
                 if k in ["webhook", "lora"]

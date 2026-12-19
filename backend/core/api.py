@@ -225,7 +225,9 @@ class Readings(APIView):
             zone="zone_id",
             after="id__gt",
         ).order_by("at", "id")
-        rows = list(q.values("at", "id", "zone_id", "low", "high", "value", "source"))
+        rows = list(
+            q.values("at", "id", "zone_id", "low", "high", "value", "source", "x", "y")
+        )
         values = [r["value"] for r in rows]
         incidents = filtered(
             Alert.objects.filter(
@@ -247,7 +249,7 @@ class Readings(APIView):
             gap = prev and (
                 (at - prev["at"]).total_seconds()
                 > (90 if prev["source"] == "seed" else 14)
-                or row["zone_id"] != prev["zone_id"]
+                or any(row[k] != prev[k] for k in ("zone_id", "x", "y"))
             )
             if gap:
                 groups.append({"at": prev["at"] + (at - prev["at"]) / 2, "value": None})

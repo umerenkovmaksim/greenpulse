@@ -196,3 +196,132 @@ class GreenhouseTest(TransactionTestCase):
         self.call("zones/" + str(z["id"]), {"position": 2}, method="patch")
         self.call("zones/" + str(z["id"]), status=204, method="delete")
         self.call("greenhouses/" + str(g["id"]), status=204, method="delete")
+
+    def test_isolation(self):
+        from .models import Organization, Membership
+
+        mine = Organization.objects.create(id=42, name="Изолированная")
+        Membership.objects.create(
+            user=self.users["admin"], role="admin", organization=mine
+        )
+        self.run_heat()
+        self.client.credentials(HTTP_X_ORGANIZATION="42")
+        self.assertFalse(self.call("overview", method="get")["global_alerts"])
+        self.assertEqual(self.call("sensors", method="get")["count"], 0)
+        self.call(self.path, status=404, method="get")
+        self.call("simulation/runs", dict(sensor=self.s.id, kind="heat"), 400)
+        self.call(
+            "sensors", dict(zone=self.z.pk, metric="soil", code="XX", name="Почва"), 403
+        )
+        self.assertEqual(
+            self.client.get("/api/v1/readings/", {"sensor": self.s.id}).data["count"], 0
+        )
+        self.call("alerts/" + str(Alert.objects.get().pk) + "/acknowledge", status=404)
+        g = self.call("greenhouses", dict(name="Северная"), 201)
+        z = self.call(
+            "zones", dict(greenhouse=g["id"], name="А", crop="Перец", position=1), 201
+        )
+        self.call(
+            "sensors",
+            dict(zone=z["id"], metric="soil", code="T", name="Влажность"),
+            201,
+        )
+        self.login("operator")
+        self.client.credentials(HTTP_X_ORGANIZATION="42")
+        self.call("overview", method="get", status=403)
+
+    def test_position(self):
+        body = dict(metric="temperature", zone=self.z.pk, name="Ещё один", code="T2")
+        self.call("sensors", body, 400)
+        self.call("sensors", dict(body, x=101), 400)
+        self.call("sensors", dict(body, x=10), 201)
+        self.call(self.path, dict(x=10), 400, "patch")
+
+    def test_share_user(self):
+        from .models import Organization, Membership
+
+        org = Organization.objects.create(name="Вторая")
+        Membership.objects.create(
+            organization=org, user=self.users["admin"], role="admin"
+        )
+        self.client.credentials(HTTP_X_ORGANIZATION=str(org.id))
+        data = dict(username="operator", role="observer")
+        self.call("users/link", data, 201)
+        self.call("users/link", data, 409)
+        self.login("operator")
+        self.assertEqual(self.call("auth/me", method="get")["role"], "observer")
+        self.call("users/link", dict(username="observer", role="admin"), 403)
+        self.client.credentials(HTTP_X_ORGANIZATION="1")
+        self.assertEqual(self.call("auth/me", method="get")["role"], "operator")
+
+    def test_channels(self):
+        from .models import Channel
+        from .iot.ingest import accept
+
+        g = self.call(
+            "gateways", dict(protocol="mqtt", name="Шлюз", emulated=True), 201
+        )
+        body = dict(
+            name="Термометр", gateway=g["id"], metric="temperature", address="auto"
+        )
+        cid = self.call("channels", body, 201)["id"]
+        self.login("operator")
+        self.call("gateways", status=403, method="get")
+        self.call("channels", body, 403)
+        self.call("channels/" + str(cid), dict(name="X"), 403, "patch")
+        self.call(self.path, dict(channel=cid, x=5, y=12), method="patch")
+        c = Channel.objects.get(pk=cid)
+        t = now()
+        data = {"value": 24, "at": t.isoformat()}
+        self.assertFalse(accept(c, dict(data, unit="ppm"), t))
+        self.assertTrue(accept(c, dict(data, unit="°C"), t))
+        self.assertFalse(accept(c, data, t))
+        self.call(self.path, dict(x=12), method="patch")
+        self.assertFalse(accept(c, dict(value=26), t))
+        self.assertEqual(Reading.objects.get().x, 5)
+        tick(self.s.id)
+        self.assertEqual(Reading.objects.count(), 1)
+
+    def test_webhook_secret(self):
+        from .models import Gateway
+        from .connections import secret
+
+        key = "test-only-credential"
+        g = self.call(
+            "gateways", dict(name="Входящий", protocol="webhook", password=key), 201
+        )
+        self.assertNotIn(key, str(g))
+        stored = Gateway.objects.get(pk=g["id"])
+        self.assertNotIn(key, stored.credential)
+        self.assertEqual(secret(stored), key)
+
+    def test_local_warning(self):
+        t = now()
+        for i in range(3):
+            s = Sensor.objects.create(
+                organization_id=1,
+                code=f"pt{i}",
+                metric="temperature",
+                zone=self.z,
+                name="Датчик",
+                x=i * 40,
+                y=10,
+            )
+            Threshold.objects.create(sensor=s, low=18, high=30)
+            Threshold.objects.filter(sensor=s).update(
+                updated_at=t - timedelta(minutes=2)
+            )
+            for n in range(15):
+                record(
+                    s.pk,
+                    20 if i == 0 and n >= 12 else 24,
+                    t - timedelta(seconds=5 * (14 - n)),
+                )
+        url = "/api/v1/map/"
+        params = {"greenhouse": self.z.greenhouse_id, "metric": "temperature"}
+        pts = self.client.get(url, params).data
+        self.assertEqual([p["code"] for p in pts if p["warning"]], ["pt0"])
+        self.assertEqual(next(p for p in pts if p["code"] == "pt0")["delta"], -4)
+        self.assertFalse(Alert.objects.exists())
+        Reading.objects.filter(at__gte=t - timedelta(seconds=11)).update(value=20)
+        self.assertFalse(any(p["warning"] for p in self.client.get(url, params).data))

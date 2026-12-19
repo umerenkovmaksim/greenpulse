@@ -30,6 +30,18 @@ services:
   simulator:
     <<: *backend
     command: python manage.py simulate
+  broker:
+    image: eclipse-mosquitto:2
+    networks: [stand]
+    volumes: [./infra/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro]
+    restart: unless-stopped
+  telemetry:
+    <<: *backend
+    command: python manage.py telemetry
+    networks: [default, stand]
+    depends_on:
+      init: {condition: service_completed_successfully}
+      broker: {condition: service_started}
   web:
     image: greenpulse-web
     build: {context: ., dockerfile: infra/Dockerfile}
@@ -44,4 +56,6 @@ services:
 volumes:
   pgdata:
   assets:
-networks:\n  stand:\n    internal: true\n
+networks:
+  stand:
+    internal: true

@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 umask 077
 {
-  echo "Микроклимат · локальная демонстрация"
+  echo "GreenPulse · локальная демонстрация"
   echo "http://127.0.0.1:$(sed -n 's/^PORT=//p' .env)"
   echo "Администратор — admin"
   echo "Оператор — operator"

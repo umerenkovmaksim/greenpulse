@@ -31,6 +31,7 @@ export const roles = {
 export const scenarios = {
   heat: "Перегрев",
   dry: "Пересыхание почвы",
+  draft: "Сквозняк у двери",
   offline: "Отказ датчика",
 };
 export const kinds = {
@@ -48,6 +49,13 @@ export const reasons: Record<string, string> = {
 };
 export type Metric = keyof typeof metrics;
 export type User = {
+  organization: number;
+  organizations: {
+    id: number;
+    name: string;
+    demo: boolean;
+    role: keyof typeof roles;
+  }[];
   id: number;
   role: keyof typeof roles;
   username: string;
@@ -69,6 +77,11 @@ export type Zone = {
   archived_at?: string;
 };
 export type Sensor = {
+  channel: number | null;
+  protocol: string;
+  emulated: boolean;
+  x: number;
+  y: number;
   id: number;
   zone: number;
   name: string;
@@ -131,12 +144,21 @@ export async function api<T>(
   data?: unknown,
 ): Promise<T> {
   const token = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] || "";
+  const org = sessionStorage.getItem("gpOrg");
   const res = await fetch("/api/v1/" + path, {
     method,
-    headers: { "Content-Type": "application/json", "X-CSRFToken": token },
+    headers: {
+      ...(org && !path.startsWith("auth/login")
+        ? { "X-Organization": org }
+        : {}),
+      "Content-Type": "application/json",
+      "X-CSRFToken": token,
+    },
     body: data ? JSON.stringify(data) : undefined,
   });
   const json = res.status === 204 ? null : await res.json().catch(() => null);
+  if (org !== sessionStorage.getItem("gpOrg") && !path.startsWith("auth"))
+    throw new Error("Организация изменилась");
   if (!res.ok) {
     if (json?.code === "session" && !path.startsWith("auth"))
       window.dispatchEvent(new Event("expired"));
@@ -149,7 +171,7 @@ export async function api<T>(
 }
 export function useGet<T>(key: string, interval = 0) {
   return useQuery<T>({
-    queryKey: [key],
+    queryKey: [sessionStorage.gpOrg, key],
     enabled: !!key,
     queryFn: () => api<T>(key),
     refetchInterval: interval || false,
@@ -158,7 +180,7 @@ export function useGet<T>(key: string, interval = 0) {
 export function useAll<T>(path: string, interval = 10000) {
   return (
     useQuery({
-      queryKey: ["list", path],
+      queryKey: [sessionStorage.gpOrg, "list", path],
       queryFn: async () => {
         const rows: T[] = [];
         for (let i = 1; ; i++) {

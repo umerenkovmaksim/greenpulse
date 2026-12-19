@@ -37,7 +37,9 @@ def packet(c, v, at):
     value = v
     for part in reversed(c.field.split(".")):
         value = {part: value}
-    return dict(value, at=at.isoformat(), metric=c.metric)
+    from .ingest import UNITS
+
+    return dict(value, at=at.isoformat(), metric=c.metric, unit=UNITS[c.metric])
 
 
 def mqtt_client(g):
@@ -174,8 +176,12 @@ class Stand:
             v = values.get(c.id)
             if k == "opc":
                 if c.id not in self.nodes:
-                    self.nodes[c.id] = await self.opc.nodes.objects.add_variable(
-                        ua.NodeId.from_string(c.address), c.name, float("nan")
+                    self.nodes[
+                        c.id
+                    ] = await self.opc.nodes.objects.add_variable_with_id(
+                        ua.NodeId.from_string(c.address),
+                        ua.QualifiedName(c.name, 2),
+                        ua.Variant(float("nan"), ua.VariantType.Double),
                     )
                 await self.nodes[c.id].write_value(
                     float(v) if v is not None else float("nan")
@@ -226,9 +232,11 @@ class Stand:
             async with self.http.get(path, allow_redirects=False, **auth) as r:
                 if r.status != 200:
                     raise ValueError()
-                raw = await r.content.read(65537)
-                if len(raw) > 65536:
-                    raise ValueError()
+                raw = bytearray()
+                async for chunk in r.content.iter_chunked(8192):
+                    raw.extend(chunk)
+                    if len(raw) > 65536:
+                        raise ValueError()
                 return json.loads(raw)
         if g.protocol == "tcp":
             return await modbus.tcp(u.hostname, u.port or 502, c.address)
@@ -248,7 +256,7 @@ class Stand:
         try:
             async with asyncio.timeout(3):
                 value = (
-                    await opc.get_node(c.address).read_value()
+                    await opc.get_node(ua.NodeId.from_string(c.address)).read_value()
                     if opc
                     else await self.read(c)
                 )
@@ -279,6 +287,7 @@ class Stand:
     async def run(self):
         logging.getLogger("asyncua").setLevel(logging.ERROR)
         await self.serve()
+        polls = {}
         while True:
             started = asyncio.get_running_loop().time()
             items = await snapshot()
@@ -288,12 +297,16 @@ class Stand:
             self.refresh(groups)
             at = now()
             pushes = await self.simulate(items, at)
-            tasks = [
-                self.poll(channels, at)
-                for channels in groups.values()
-                if channels[0].gateway.protocol not in MQTT | PUSH
-            ]
-            results = await asyncio.gather(*tasks, *pushes, return_exceptions=True)
+            # Не задерживаем другие источники из-за медленной линии или OPC-сервера.
+            for gid, task in list(polls.items()):
+                if task.done():
+                    if not task.cancelled() and task.exception():
+                        log.warning("Ошибка опроса шлюза %s", gid)
+                    del polls[gid]
+            for gid, channels in groups.items():
+                if gid not in polls and channels[0].gateway.protocol not in MQTT | PUSH:
+                    polls[gid] = asyncio.create_task(self.poll(channels, at))
+            results = await asyncio.gather(*pushes, return_exceptions=True)
             for r in results:
                 if isinstance(r, Exception):
                     log.warning("Ошибка отправки: %s", type(r).__name__)
