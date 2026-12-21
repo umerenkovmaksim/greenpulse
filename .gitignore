@@ -11,3 +11,5 @@ gp-results
 playwright-report
 *.tsbuildinfo
 demo-access.txt
+
+greenpulse-access.txt
