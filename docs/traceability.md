@@ -6,7 +6,7 @@
 |---|---|---|
 |A0|urls.py, main.tsx|Войти и открыть обзор|
 |A1|facilities.py, simulation.start|Создать датчик, настроить порог, включить сценарий|
-|A2|management/commands/simulate.py, iot/transport.py, iot/ingest.py|Получить очередной сигнал|
+|A2|management/commands/simulate.py, iot/transport.py, iot/ingest.py, iot/batch.py|Получить очередной сигнал|
 |A3|monitoring.py|Записать показание и обработать отклонение|
 |A31|record, check_signal|Проверить время и шкалу|
 |A32|record, Sensor.threshold|Сравнить с low и high|
@@ -20,12 +20,12 @@
 |F3|GET overview/, readings/, alerts/, map/|
 |F4|JSON из api.py → Dashboard и Events|
 |F5|simulation.tick и iot.ingest.emit_values читают Sensor, Threshold, SimulationRun. snapshot читает Channel и Gateway|
-|F6|accept или tick → record, tick → check_signal|
+|F6|accept или tick → record, store_batch → bulk_create, tick → check_signal|
 |F7|facilities.Resource, Limits → core_sensor, core_zone, core_greenhouse, core_threshold|
 |F8|start и stop → core_simulationrun|
 |F9|simulation.tick и emit_values читают stage|
 |F10|record читает metric, zone_id|
-|F11|Reading.objects.create → core_reading|
+|F11|Reading.objects.create или bulk_create → core_reading|
 |F12|record получает value и at, check_signal получает at|
 |F13|s.threshold.low и high|
 |F14|Alert.objects.get_or_create, update, save → core_alert|
@@ -52,7 +52,7 @@
 |Задача|Реализация|Проверка|
 |---|---|---|
 |Изоляция данных|access.py, accounts.py, Membership и заголовок X-Organization|test_isolation, test_share_user и настройка пустой организации в браузере|
-|Приём показаний|connections.py, iot/transport.py, iot/ingest.py|test_channels, test_webhook_secret, [проверка стенда](../scripts/check_stand.py)|
+|Приём показаний|connections.py, iot/transport.py, iot/ingest.py, iot/batch.py|test_channels, test_webhook_secret, [проверка стенда](../scripts/check_stand.py)|
 |Размещение и сравнение|facilities.py, map.py, HeatMap.tsx|test_position, test_local_warning и сценарий «Сквозняк у двери»|
 
 Испытания приборов на объекте, управление поливом и внешние уведомления выходят за границы стенда.

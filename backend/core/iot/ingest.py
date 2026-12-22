@@ -102,9 +102,6 @@ def accept(ch, payload, received):
     return True
 
 
-deliver = sync_to_async(accept)
-
-
 @sync_to_async
 def fault(ch, msg):
     Channel.objects.filter(pk=ch.pk, updated_at=ch.updated_at).exclude(

@@ -1,5 +1,6 @@
 from datetime import timedelta
-from django.db.models import Q
+from django.db.models import Q, Exists, OuterRef
+from core.models import Alert
 from django.utils.timezone import now
 from time import sleep, monotonic
 from django.core.management.base import BaseCommand, CommandError
@@ -18,8 +19,13 @@ class Command(BaseCommand):
                 started = monotonic()
                 candidates = Q(channel=None)
                 if started >= ready:
-                    candidates |= Q(last_seen=None) | Q(
-                        last_seen__lte=now() - timedelta(seconds=10)
+                    candidates |= (
+                        Q(last_seen=None)
+                        | Q(last_seen__lte=now() - timedelta(seconds=10))
+                    ) & ~Exists(
+                        Alert.objects.filter(
+                            sensor_id=OuterRef("pk"), kind="offline", ended_at=None
+                        )
                     )
                 for pk in Sensor.objects.filter(
                     candidates, enabled=True, deleted_at=None

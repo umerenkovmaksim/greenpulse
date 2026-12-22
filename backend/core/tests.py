@@ -282,6 +282,34 @@ class GreenhouseTest(TransactionTestCase):
         tick(self.s.id)
         self.assertEqual(Reading.objects.count(), 1)
 
+    def test_emulated_batch(self):
+        from .models import Channel
+        from .iot.batch import store_batch
+
+        g = self.call("gateways", dict(protocol="mqtt", name="A", emulated=True), 201)
+        cid = self.call(
+            "channels",
+            dict(gateway=g["id"], metric="temperature", name="A", address="auto"),
+            201,
+        )["id"]
+        self.call(self.path, dict(channel=cid), method="patch")
+        c = Channel.objects.get(pk=cid)
+
+        def batch(v, at):
+            return store_batch([(c, {"value": v}, at)])
+
+        t = now()
+        self.assertEqual(batch(25, t), [True])
+        self.assertEqual(batch(25, t), [False])
+        self.assertEqual(batch(34, now()), [True])
+        self.assertEqual(Alert.objects.get().extreme, 34)
+        self.assertEqual(batch(23, now()), [True])
+        self.assertEqual(Alert.objects.get().reason, "normal")
+        t = now()
+        self.call(self.path, dict(x=12), method="patch")
+        self.assertEqual(batch(24, t), [False])
+        self.assertEqual(Reading.objects.count(), 3)
+
     def test_webhook_secret(self):
         from .models import Gateway
         from .connections import secret

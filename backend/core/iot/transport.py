@@ -16,7 +16,8 @@ from aiocoap import resource
 from asyncua import Server, Client, ua
 from django.utils.timezone import now
 from core.connections import secret, MQTT, PUSH
-from .ingest import snapshot, deliver, emit_values, fault
+from .ingest import snapshot, emit_values, fault
+from .batch import Collector
 from . import modbus
 
 log = logging.getLogger(__name__)
@@ -55,7 +56,7 @@ def mqtt_client(g):
     )
 
 
-async def subscribe(channels):
+async def subscribe(channels, deliver):
     topics = defaultdict(list)
     for c in channels:
         topics[c.address].append(c)
@@ -84,6 +85,7 @@ async def subscribe(channels):
 
 class Stand:
     def __init__(self):
+        self.collector = Collector()
         self.payloads = {}
         self.registers = {}
         self.nodes = {}
@@ -114,7 +116,9 @@ class Stand:
             data = await request.json()
         except ValueError:
             raise web.HTTPBadRequest()
-        valid = [await deliver(c, data, now()) for c in channels]
+        valid = [
+            await self.collector.deliver(c, data, now(), confirm=True) for c in channels
+        ]
         return web.json_response(
             {"accepted": sum(valid)}, status=202 if any(valid) else 422
         )
@@ -142,7 +146,7 @@ class Stand:
         self.opc.set_security_policy([ua.SecurityPolicyType.NoSecurity])
         await self.opc.register_namespace("urn:greenpulse:stand")
         await self.opc.start()
-        self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3))
+        self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8))
 
     def refresh(self, groups):
         hooks = defaultdict(list)
@@ -155,7 +159,7 @@ class Stand:
             if g.protocol in MQTT:
                 key = gid, g.updated_at, tuple((c.id, c.updated_at) for c in items)
                 listeners[key] = self.listeners.get(key) or asyncio.create_task(
-                    subscribe(items)
+                    subscribe(items, self.collector.deliver)
                 )
         self.hooks = hooks
         for key, task in self.listeners.items():
@@ -260,7 +264,7 @@ class Stand:
                     if opc
                     else await self.read(c)
                 )
-            await deliver(c, value, at)
+            await self.collector.deliver(c, value, at)
         except Exception as e:
             await fault(c, "Ошибка чтения · " + type(e).__name__[:45])
 
