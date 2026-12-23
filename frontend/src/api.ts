@@ -92,7 +92,7 @@ export type Sensor = {
   deleted_at?: string;
   last_seen?: string;
   trend: number[];
-  threshold: { low: number; high: number };
+  threshold: { low: number; high: number; custom?: boolean };
   source: string;
 };
 export type Episode = {
@@ -237,6 +237,7 @@ export const AppContext = createContext<{
   house?: House;
   zone?: Zone;
   live: Overview;
+  all: Overview;
   select: (id: number) => void;
   choose: (id: number) => void;
   inspect: (id: number) => void;

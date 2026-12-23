@@ -14,6 +14,7 @@ if (( ${#recipe} > 96000 )); then
   exit 1
 fi
 encoded="$(printf '%s\n' "$recipe" | base64 | tr -d '\n')"
+coolify app env update "$app" GP_API_CODE --value "$(python3 infra/coolify/build.py --app)" --build-time=true --runtime=false
 coolify app env update "$app" GP_NPM_LOCK --value "$(python3 infra/coolify/build.py --lock)" --build-time=true --runtime=false
 coolify app update "$app" --dockerfile "$encoded" --format json
 coolify deploy uuid "$app" --format json

@@ -82,17 +82,37 @@ app[path] = app[path].replace(
 )
 template = (here / "Dockerfile.in").read_text()
 packages = bundle(read("frontend", ["package.json", "package-lock.json"]))
+
+
+# Coolify encodes all build variables into one command. Keep the two
+# archives together well below the Linux single-argument limit after encoding.
+archive = bundle(app)
+split_at = max(0, 86000 - len(packages))
+api_env, api_tail = archive[:split_at], archive[split_at:]
+
+
+def chunks(files):
+    encoded = bundle(files)
+    return "\n".join(
+        f"RUN echo '{encoded[n : n + 30000]}' >> /tmp/ui.b64"
+        for n in range(0, len(encoded), 30000)
+    )
+
+
 if __name__ == "__main__":
     import sys
 
-    if "--lock" in sys.argv:
+    if "--app" in sys.argv:
+        print(api_env)
+    elif "--lock" in sys.argv:
         print(packages)
     else:
         print(
             template.replace(
                 "@LOCK_HASH@", hashlib.sha256(packages.encode()).hexdigest()
             )
-            .replace("@UI@", bundle(ui))
-            .replace("@APP@", bundle(app))
+            .replace("@UI@", chunks(ui))
+            .replace("@APP_TAIL@", api_tail)
+            .replace("@APP_HASH@", hashlib.sha256(archive.encode()).hexdigest())
             .replace("@REQ@", bundle(read("backend", ["requirements.txt"])))
         )

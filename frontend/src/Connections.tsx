@@ -26,13 +26,15 @@ import {
   change,
   useApp,
   useAll,
-  metrics,
+  metrics as baseMetrics,
   fmt,
   time,
-  units,
+  units as baseUnits,
   type Metric,
 } from "./api";
 import { useEditor, type Field } from "./Management";
+const metrics = { ...baseMetrics, contact: "Открытие · 0 / 1" };
+const units = { ...baseUnits, contact: "" };
 const protocols = {
   mqtt: "MQTT",
   http: "HTTP / REST",
@@ -65,7 +67,7 @@ export type Channel = {
   emulated: boolean;
   sensor: number | null;
   address: string;
-  metric: Metric;
+  metric: Metric | "contact";
   field: string;
   scale: number;
   offset: number;

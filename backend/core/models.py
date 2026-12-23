@@ -73,7 +73,7 @@ class Gateway(m.Model):
 class Channel(m.Model):
     gateway = ref(Gateway)
     name = m.CharField(max_length=90)
-    metric = m.CharField(max_length=20, choices=[(v, v) for v in LIMITS])
+    metric = m.CharField(max_length=20, choices=[(v, v) for v in [*LIMITS, "contact"]])
     address = m.CharField(max_length=180)
     field = m.CharField(max_length=120, blank=True, default="value")
     scale = m.FloatField(default=1)
@@ -93,6 +93,10 @@ class Channel(m.Model):
 
 
 class Greenhouse(m.Model):
+    revision = m.PositiveIntegerField(default=0, db_default=0)
+    layout = m.JSONField(null=True)
+    draft = m.JSONField(null=True)
+
     organization = ref(Organization, default=1)
     name = m.CharField(max_length=80)
     description = m.TextField(blank=True)
@@ -109,6 +113,8 @@ class Greenhouse(m.Model):
 
 
 class Zone(m.Model):
+    overrides = m.JSONField(default=dict, db_default={})
+
     greenhouse = ref(Greenhouse)
     name = m.CharField(max_length=80)
     crop = m.CharField(max_length=80)
@@ -129,6 +135,8 @@ class Zone(m.Model):
 
 
 class Sensor(m.Model):
+    point = m.JSONField(null=True)
+
     zone = ref(Zone)
     code = m.CharField(max_length=40)
     organization = ref(Organization, default=1)
@@ -157,6 +165,8 @@ class Sensor(m.Model):
 
 
 class Threshold(m.Model):
+    custom = m.BooleanField(default=True, db_default=True)
+
     sensor = m.OneToOneField(Sensor, on_delete=m.PROTECT)
     low = m.FloatField()
     high = m.FloatField()
@@ -170,6 +180,7 @@ class Threshold(m.Model):
 
 
 class Reading(m.Model):
+    placement = date()
     sensor = ref(Sensor)
     zone = ref(Zone)
     at = m.DateTimeField()
@@ -226,3 +237,36 @@ class SimulationRun(m.Model):
                 fields=["sensor"], condition=m.Q(ended_at=None), name="one_run"
             )
         ]
+
+
+class CropProfile(m.Model):
+    organization = ref(Organization)
+    crop = m.CharField(max_length=80)
+    ranges = m.JSONField(default=dict)
+
+    class Meta:
+        unique_together = [("organization", "crop")]
+
+
+class LogEntry(m.Model):
+    greenhouse = ref(Greenhouse)
+    at = m.DateTimeField(auto_now_add=True)
+    actor = ref(User, null=True)
+    title = m.CharField(max_length=512)
+    data = m.JSONField(default=dict)
+    kind = m.CharField(max_length=64)
+
+    class Meta:
+        indexes = [m.Index(fields=["greenhouse", "kind", "-at"])]
+
+
+class Opening(m.Model):
+    greenhouse = ref(Greenhouse)
+    key = m.CharField(max_length=64)
+    channel = m.OneToOneField(Channel, null=True, on_delete=m.PROTECT)
+    inverted = m.BooleanField(default=False)
+    manual = m.BooleanField(null=True)
+    changed = m.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [("greenhouse", "key")]

@@ -1,4 +1,5 @@
 from .map import Map
+from .workspace import Workspace
 from .connections import Gateways, Channels
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
@@ -32,6 +33,7 @@ routes = [
     ]
 ]
 urlpatterns = [
+    path("api/v1/workspace/<int:pk>/", Workspace.as_view()),
     path("api/v1/", include(routes + router.urls)),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema")),

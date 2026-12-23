@@ -162,8 +162,15 @@ class Overview(APIView):
             p,
             zone="zone_id",
         )
+        from django.db.models.functions import Coalesce
+        from django.db.models import Value
+        from datetime import datetime, timezone
+
         latest = Reading.objects.filter(
-            sensor_id=OuterRef("id"), zone_id=OuterRef("zone_id")
+            sensor_id=OuterRef("id"),
+            at__gte=Coalesce(
+                OuterRef("bound_at"), Value(datetime(1970, 1, 1, tzinfo=timezone.utc))
+            ),
         ).order_by("-at")
         sensors = sensors.annotate(
             trend=ArraySubquery(latest.values("value")[:24]),
@@ -226,7 +233,18 @@ class Readings(APIView):
             after="id__gt",
         ).order_by("at", "id")
         rows = list(
-            q.values("at", "id", "zone_id", "low", "high", "value", "source", "x", "y")
+            q.values(
+                "at",
+                "id",
+                "zone_id",
+                "low",
+                "high",
+                "value",
+                "source",
+                "x",
+                "y",
+                "placement",
+            )
         )
         values = [r["value"] for r in rows]
         incidents = filtered(
@@ -249,7 +267,12 @@ class Readings(APIView):
             gap = prev and (
                 (at - prev["at"]).total_seconds()
                 > (90 if prev["source"] == "seed" else 14)
-                or any(row[k] != prev[k] for k in ("zone_id", "x", "y"))
+                or (
+                    row["placement"] != prev["placement"]
+                    and row["placement"]
+                    and row["placement"] > prev["at"]
+                )
+                or any(row[k] != prev[k] for k in ("x", "y"))
             )
             if gap:
                 groups.append({"at": prev["at"] + (at - prev["at"]) / 2, "value": None})

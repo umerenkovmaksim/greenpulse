@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import {
   Plus,
@@ -225,7 +226,7 @@ function Head({ title, children }: { title: string; children?: ReactNode }) {
   );
 }
 export function Facilities() {
-  const { admin, houses, zones, select, choose } = useApp();
+  const { admin, houses, zones, select, choose, house: current } = useApp();
   const sensors = useAll<Sensor>("sensors/");
   const { edit, dialog } = useEditor(),
     nav = useNavigate();
@@ -249,7 +250,18 @@ export function Facilities() {
         ["greenhouse", "Теплица", h.id, options([h])],
         ["name", "Название", z?.name],
         ["crop", "Культура", z?.crop],
-        ["position", "Место на схеме", z?.position, "number"],
+        [
+          "position",
+          "Порядок в списке",
+          z?.position ??
+            Math.max(
+              0,
+              ...zones
+                .filter((v) => v.greenhouse === h.id)
+                .map((v) => v.position),
+            ) + 1,
+          "number",
+        ],
       ],
     });
   }
@@ -272,98 +284,111 @@ export function Facilities() {
           </Button>
         )}
       </Head>
-      {houses.map((h) => (
-        <section className="panel list" key={h.id}>
-          <div className="row">
-            <h2>
-              <Home />
-              {h.name}
-            </h2>
-            {admin && (
-              <div className="tools">
-                <Button variant="outline" onClick={() => zone(h)}>
-                  <Plus />
-                  Зона
-                </Button>
-                <button
-                  className="icon"
-                  aria-label="Изменить теплицу"
-                  onClick={() => house(h)}
-                >
-                  <Pencil />
-                </button>
-                <button
-                  className="icon"
-                  aria-label="Архивировать теплицу"
-                  onClick={() => archive("greenhouses", h)}
-                >
-                  <Trash2 />
-                </button>
-              </div>
-            )}
-          </div>
-          <p>{h.description}</p>
-          {!zones.some((z) => z.greenhouse === h.id) && (
-            <p className="empty">
-              {admin ? "Добавьте первую зону" : "Зон пока нет"}
-            </p>
-          )}
-          {zones
-            .filter((z) => z.greenhouse === h.id)
-            .sort((a, b) => a.position - b.position)
-            .map((z) => {
-              const n = all?.zones.find((v) => v.id === z.id)?.count;
-              return (
-                <div key={z.id} className="row item">
+      {houses
+        .filter((h) => h.id === current?.id)
+        .map((h) => (
+          <section className="panel list" key={h.id}>
+            <div className="row">
+              <h2>
+                <Home />
+                {h.name}
+              </h2>
+              {admin && (
+                <div className="tools">
+                  <Button variant="outline" onClick={() => zone(h)}>
+                    <Plus />
+                    Зона
+                  </Button>
                   <button
-                    className="link"
-                    onClick={() => {
-                      choose(h.id);
-                      select(z.id);
-                      nav("/");
-                    }}
+                    className="icon"
+                    aria-label="Изменить теплицу"
+                    onClick={() => house(h)}
                   >
-                    {z.name} · {z.crop}
-                    <ArrowRight />
+                    <Pencil />
                   </button>
-                  <small>
-                    Позиция {z.position} · датчиков{" "}
-                    {sensors.filter((s) => s.zone === z.id).length}
-                  </small>
-                  <span className={"pill " + (n ? "bad" : "")}>
-                    {n ? "Тревог " + n : "Без тревог"}
-                  </span>
-                  {admin && (
-                    <div className="tools">
-                      <button
-                        className="icon"
-                        aria-label="Изменить зону"
-                        onClick={() => zone(h, z)}
-                      >
-                        <Pencil />
-                      </button>
-                      <button
-                        className="icon"
-                        aria-label="Архивировать зону"
-                        onClick={() => archive("zones", z)}
-                      >
-                        <Trash2 />
-                      </button>
-                    </div>
-                  )}
+                  <button
+                    className="icon"
+                    aria-label="Архивировать теплицу"
+                    onClick={() => archive("greenhouses", h)}
+                  >
+                    <Trash2 />
+                  </button>
                 </div>
-              );
-            })}
-        </section>
-      ))}
+              )}
+            </div>
+            <p>{h.description}</p>
+            {!zones.some((z) => z.greenhouse === h.id) && (
+              <p className="empty">
+                {admin ? "Добавьте первую зону" : "Зон пока нет"}
+              </p>
+            )}
+            {zones
+              .filter((z) => z.greenhouse === h.id)
+              .sort((a, b) => a.position - b.position)
+              .map((z) => {
+                const n = all?.zones.find((v) => v.id === z.id)?.count;
+                return (
+                  <div key={z.id} className="row item">
+                    <button
+                      className="link"
+                      onClick={() => {
+                        choose(h.id);
+                        select(z.id);
+                        nav("/greenhouses?house=" + h.id + "&zone=" + z.id);
+                      }}
+                    >
+                      {z.name} · {z.crop}
+                      <ArrowRight />
+                    </button>
+                    <small>
+                      Позиция {z.position} · датчиков{" "}
+                      {sensors.filter((s) => s.zone === z.id).length}
+                    </small>
+                    <span className={"pill " + (n ? "bad" : "")}>
+                      {n ? "Тревог " + n : "Без тревог"}
+                    </span>
+                    {admin && (
+                      <div className="tools">
+                        <button
+                          className="icon"
+                          aria-label="Изменить зону"
+                          onClick={() => zone(h, z)}
+                        >
+                          <Pencil />
+                        </button>
+                        <button
+                          className="icon"
+                          aria-label="Архивировать зону"
+                          onClick={() => archive("zones", z)}
+                        >
+                          <Trash2 />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+          </section>
+        ))}
       {dialog}
     </>
   );
 }
 const interrupt =
   "При отключении, переносе или снятии датчика сценарий остановится, а тревоги завершатся с указанием причины. История сохранится в прежней зоне.";
-export function Devices() {
-  const { edit: manage, admin, house, zones, houses, live, zone } = useApp();
+export function Devices({ local = false }: { local?: boolean }) {
+  const {
+    edit: manage,
+    admin,
+    house: chosen,
+    zones: allZones,
+    houses,
+    all: live,
+    zone,
+  } = useApp();
+  const house = local ? chosen : undefined;
+  const zones = allZones.filter((z) => !local || z.greenhouse === house?.id);
+  const navigate = useNavigate();
   const { edit, dialog } = useEditor();
   const [selected, set] = useState(0),
     [page, paginate] = useState(1),
@@ -402,10 +427,12 @@ export function Devices() {
   function form(s?: Sensor) {
     edit({
       title: s ? "Изменить датчик" : "Новый датчик",
-      path: "sensors/" + (s ? s.id + "/" : ""),
+      path: "sensors/" + (s ? s.id + "/" : "?place=auto"),
       method: s ? "PATCH" : "POST",
       channelTypes: Object.fromEntries(channels.map((c) => [c.id, c.metric])),
-      note: s ? interrupt : "Система назначит пороги по типу измерения.",
+      note: s
+        ? interrupt
+        : "Датчик появится в свободной точке. Перетащите его в нужное место во вкладке «Планировка».",
       fields: [
         ["code", "Код", s?.code],
         ["name", "Название", s?.name],
@@ -414,14 +441,16 @@ export function Devices() {
           "Зона",
           s?.zone || zone?.id,
           Object.fromEntries(
-            zones.map((z) => [
-              z.id,
-              houses.find((h) => h.id === z.greenhouse)?.name +
-                " · " +
-                z.name +
-                " · " +
-                z.crop,
-            ]),
+            zones
+              .filter((z) => !s || z.id === s.zone)
+              .map((z) => [
+                z.id,
+                houses.find((h) => h.id === z.greenhouse)?.name +
+                  " · " +
+                  z.name +
+                  " · " +
+                  z.crop,
+              ]),
           ),
         ],
         [
@@ -438,16 +467,22 @@ export function Devices() {
             demo: "Демодатчик · автоматический фон",
             ...Object.fromEntries(
               channels
-                .filter((c) => !c.sensor || c.sensor === s?.id)
+                .filter(
+                  (c) =>
+                    c.metric !== "contact" && (!c.sensor || c.sensor === s?.id),
+                )
                 .map((c) => [
                   c.id,
-                  c.gateway_name + " / " + c.name + " · " + metrics[c.metric],
+                  c.gateway_name +
+                    " / " +
+                    c.name +
+                    " · " +
+                    (c.metric === "contact" ? "Открытие" : metrics[c.metric]),
                 ]),
             ),
           },
         ],
-        ["x", "Слева направо, %", s?.x ?? 50, "number"],
-        ["y", "Сверху вниз, %", s?.y ?? 50, "number"],
+
         ["description", "Описание", s?.description],
       ],
       after: () => set(0),
@@ -541,7 +576,9 @@ export function Devices() {
         />
         <Filter
           title="Все зоны"
-          data={options(historyZones.filter((z) => z.greenhouse === house?.id))}
+          data={options(
+            historyZones.filter((z) => !house || z.greenhouse === house.id),
+          )}
           value={q.zone}
           onChange={(v) => update("zone", v)}
         />
@@ -657,6 +694,28 @@ export function Devices() {
                 : "Демодатчик"}{" "}
               · X {device.x}% · Y {device.y}%
             </p>
+            {!device.deleted_at && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  set(0);
+                  navigate(
+                    "/greenhouses?house=" +
+                      zones.find((z) => z.id === device.zone)?.greenhouse +
+                      "&zone=" +
+                      device.zone +
+                      "&metric=" +
+                      device.metric +
+                      "&sensor=" +
+                      device.id +
+                      "&tab=" +
+                      (manage ? 6 : 0),
+                  );
+                }}
+              >
+                На план
+              </Button>
+            )}
             {actions(device)}
             <Plot sensor={device} hours={hours} setHours={period} />
             <Events short filter={"sensor=" + device.id} />
@@ -668,20 +727,22 @@ export function Devices() {
   );
 }
 export function Alerts() {
-  const { house } = useApp();
+  const { houses } = useApp();
   const zones = useAll<Zone>("zones/?archive=all"),
     sensors = useAll<Sensor>("sensors/?archive=all");
-  const [q, set] = useState<Record<string, string>>({});
+  const [search] = useSearchParams();
+  const [q, set] = useState<Record<string, string>>(() =>
+    Object.fromEntries(search),
+  );
   const filters: Record<string, [string, Choices]> = {
+    greenhouse: ["Все теплицы", options(houses)],
     zone: [
       "Все зоны",
       Object.fromEntries(
-        zones
-          .filter((z) => z.greenhouse === house?.id)
-          .map((z) => [
-            z.id,
-            z.name + " · " + z.crop + (z.archived_at ? " (архив)" : ""),
-          ]),
+        zones.map((z) => [
+          z.id,
+          z.name + " · " + z.crop + (z.archived_at ? " (архив)" : ""),
+        ]),
       ),
     ],
     sensor: [
@@ -699,11 +760,7 @@ export function Alerts() {
       },
     ],
   };
-  useEffect(() => set({}), [house?.id]);
-  const params = new URLSearchParams({
-    ...q,
-    greenhouse: String(house?.id || ""),
-  }).toString();
+  const params = new URLSearchParams(q).toString();
   return (
     <>
       <Head title="Тревоги" />

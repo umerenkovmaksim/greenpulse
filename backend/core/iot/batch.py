@@ -67,6 +67,9 @@ def store_batch(packets):
         ) <= at <= current + timedelta(seconds=1):
             decisions.append(False)
             continue
+        if c.metric == "contact":
+            decisions.append(accept(ch, payload, received))
+            continue
         s = sensors.get(c.pk)
         if s:
             if (
@@ -99,6 +102,7 @@ def store_batch(packets):
                     low=t.low,
                     high=t.high,
                     x=s.x,
+                    placement=s.bound_at,
                     y=s.y,
                     source=c.gateway.protocol,
                 )

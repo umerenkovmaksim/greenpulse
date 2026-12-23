@@ -23,14 +23,24 @@ SENSITIVITY = {
 }
 
 
-def warning(point, group, metric):
+def warning(point, group, metric, distance=None):
     changes = point["changes"]
-    if not changes:
+    if not changes or abs(changes[-1]) < SENSITIVITY[metric][0]:
         return
-    neighbors = sorted(
-        (n for n in group if n is not point and n["changes"]),
-        key=lambda n: (point["x"] - n["x"]) ** 2 + (point["y"] - n["y"]) ** 2,
-    )[:3]
+    if distance:
+        from math import isfinite
+
+        candidates = [
+            (distance(n), n) for n in group if n is not point and n["changes"]
+        ]
+        neighbors = [
+            n for d, n in sorted(candidates, key=lambda x: x[0]) if isfinite(d)
+        ][:3]
+    else:
+        neighbors = sorted(
+            (n for n in group if n is not point and n["changes"]),
+            key=lambda n: (point["x"] - n["x"]) ** 2 + (point["y"] - n["y"]) ** 2,
+        )[:3]
     if len(neighbors) < 2:
         return
     minimum, diff = SENSITIVITY[metric]
@@ -63,9 +73,7 @@ def map_data(org, house, metric, interval):
         .select_related("channel", "threshold")
         .order_by("id")
     )
-    points = Reading.objects.filter(
-        sensor_id=OuterRef("pk"), zone_id=OuterRef("zone_id")
-    ).order_by("-at")
+    points = Reading.objects.filter(sensor_id=OuterRef("pk")).order_by("-at")
     # Индекс sensor_id, at позволяет брать только видимый диапазон.
     readings = points.filter(at__gte=since - timedelta(seconds=100))
     q = q.annotate(
@@ -78,8 +86,32 @@ def map_data(org, house, metric, interval):
             sensor__in=q.values("pk"), kind="offline", ended_at__gte=since
         ).values_list("sensor_id", flat=True)
     )
+    from .models import Greenhouse
+    from .workspace import plan_for, states
+    from .geometry import loc, route
+
+    h = Greenhouse.objects.filter(organization=org, pk=house).first()
+    if not h:
+        return []
+    plan = plan_for(h)
+    status = states(h)
+    changed = set(
+        h.logentry_set.filter(
+            kind="opening", at__gte=since - timedelta(seconds=15)
+        ).values_list("data__key", flat=True)
+    )
+    doors = [
+        o
+        for o in plan["openings"]
+        if o["kind"] == "door"
+        and metric in ("temperature", "air", "co2")
+        and status.get(o["id"], {}).get("value")
+        and o["id"] not in changed
+    ]
+    positions = {}
     groups = defaultdict(list)
     for s in q:
+        positions[s.id] = loc(s, plan)
         timeout = s.channel.timeout if s.channel_id else 15
         state = "online"
         if not s.last_seen or s.latest is None:
@@ -124,9 +156,18 @@ def map_data(org, house, metric, interval):
             )
         )
     result = []
-    for group in groups.values():
+    for group in [sum(groups.values(), [])]:
         for point in group:
-            point["warning"] = warning(point, group, metric)
+
+            def distance(n):
+                if n["zone"] != point["zone"] and not doors:
+                    return float("inf")
+                a, b = positions[point["id"]], positions[n["id"]]
+                if not a or not b:
+                    return float("inf")
+                return route(plan, a, b, doors)
+
+            point["warning"] = warning(point, group, metric, distance)
             result.append({k: v for k, v in point.items() if k != "changes"})
     return result
 

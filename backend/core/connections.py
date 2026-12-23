@@ -272,7 +272,7 @@ class Connections(
             if obj.channel_set.exists():
                 raise Conflict("У шлюза остались каналы или он встроенный")
         else:
-            if obj.sensor_set.exists():
+            if obj.sensor_set.exists() or hasattr(obj, "opening"):
                 raise Conflict("Канал встроенный или привязан к датчику")
         obj.delete()
 
@@ -299,7 +299,9 @@ class Channels(Connections):
     serializer_class = ChannelData
 
     def perform_update(self, serializer):
-        if serializer.instance.sensor_set.filter(deleted_at=None).exists():
+        if serializer.instance.sensor_set.filter(deleted_at=None).exists() or hasattr(
+            serializer.instance, "opening"
+        ):
             raise Conflict("Сначала отвяжите канал от датчика")
         serializer.save(last_at=None, last_value=None, error="")
 

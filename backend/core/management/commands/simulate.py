@@ -15,6 +15,9 @@ class Command(BaseCommand):
             if not c.fetchone()[0]:
                 raise CommandError("Генератор уже работает")
             ready = monotonic() + 15
+            from core.workspace import scan
+
+            next_scan = ready
             while True:
                 started = monotonic()
                 candidates = Q(channel=None)
@@ -31,4 +34,7 @@ class Command(BaseCommand):
                     candidates, enabled=True, deleted_at=None
                 ).values_list("pk", flat=True):
                     tick(pk)
+                if started >= next_scan:
+                    scan()
+                    next_scan = started + 12
                 sleep(max(0, 5 - monotonic() + started))

@@ -58,6 +58,7 @@ def record(sensor_id, value, at, source="auto"):
         value=value,
         source=source,
         x=s.x,
+        placement=s.bound_at,
         y=s.y,
         low=t.low,
         high=t.high,

@@ -51,8 +51,8 @@ class ZoneData(sz.ModelSerializer):
 class Limits(sz.ModelSerializer):
     class Meta:
         model = Threshold
-        fields = ["low", "high", "updated_by", "updated_at"]
-        read_only_fields = ["updated_by", "updated_at"]
+        fields = ["low", "high", "updated_by", "updated_at", "custom"]
+        read_only_fields = ["updated_by", "updated_at", "custom"]
 
     def validate(self, data):
         lo, hi = (
@@ -142,6 +142,36 @@ class SensorData(sz.ModelSerializer):
         ):
             zone = data.get("zone") or self.instance.zone
             Zone.objects.select_for_update().get(pk=zone.pk)
+            if (
+                self.context["request"].query_params.get("place") == "auto"
+                and not self.instance
+                and not ("x" in data or "y" in data)
+            ):
+                from .geometry import loc, inside
+                from .workspace import plan_for
+
+                plan = plan_for(zone.greenhouse)
+                poly = plan["zones"].get(str(zone.pk))
+                if not poly:
+                    raise ValidationError("Сначала нарисуйте зону в планировке")
+                others = Sensor.objects.filter(
+                    zone=zone, metric=data["metric"], deleted_at=None
+                )
+                used = {(s.x, s.y) for s in others}
+                used_points = [loc(s, plan) for s in others]
+                for x, y in [(50, 50)] + [
+                    (x, y) for y in range(5, 100, 5) for x in range(5, 100, 5)
+                ]:
+                    pt = loc(Sensor(zone=zone, x=x, y=y), plan)
+                    if (
+                        (x, y) not in used
+                        and pt not in used_points
+                        and inside(poly, pt)
+                    ):
+                        data.update(x=x, y=y)
+                        break
+                else:
+                    raise Conflict("Нет свободной точки в зоне")
             points = Sensor.objects.filter(
                 zone=zone,
                 deleted_at=None,
@@ -159,8 +189,10 @@ class SensorData(sz.ModelSerializer):
 
     def create(self, data):
         sensor = super().create(dict(data, bound_at=now()))
-        a, b, *_ = LIMITS[sensor.metric]
-        Threshold.objects.create(sensor=sensor, low=a, high=b)
+        from .workspace import limits
+
+        a, b = limits(sensor.zone, sensor.metric)
+        Threshold.objects.create(sensor=sensor, low=a, high=b, custom=False)
         return sensor
 
     def update(self, s, data):
@@ -174,7 +206,15 @@ class SensorData(sz.ModelSerializer):
             interrupt(s, "disabled")
         if not s.enabled and data.get("enabled"):
             s.bound_at = now()
-        return super().update(s, data)
+        if any(k in data and data[k] != getattr(s, k) for k in ("zone", "x", "y")):
+            if s.zone.greenhouse.layout:
+                raise ValidationError("Используйте перенос на плане")
+            s.point = None
+        result = super().update(s, data)
+        from .workspace import inherit
+
+        inherit(result)
+        return result
 
 
 def filtered(q, params, **mapping):
@@ -239,6 +279,16 @@ class Resource(
             raise Conflict("Объект уже в архиве")
         return obj
 
+    def perform_update(self, serializer):
+        obj = serializer.save()
+        if isinstance(obj, Zone):
+            from .workspace import inherit
+
+            for s in Sensor.objects.filter(zone=obj, deleted_at=None).select_related(
+                "threshold"
+            ):
+                inherit(s, self.request.user)
+
     def perform_create(self, serializer):
         if self.queryset.model == Zone:
             serializer.save()
@@ -300,5 +350,5 @@ class Sensors(Resource):
         if request.method == "PATCH":
             form = Limits(t, data=request.data, partial=True)
             form.is_valid(raise_exception=True)
-            form.save(updated_by=request.user)
+            form.save(updated_by=request.user, custom=True)
         return Response(Limits(t).data)

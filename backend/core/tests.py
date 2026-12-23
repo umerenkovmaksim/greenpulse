@@ -353,3 +353,164 @@ class GreenhouseTest(TransactionTestCase):
         self.assertFalse(Alert.objects.exists())
         Reading.objects.filter(at__gte=t - timedelta(seconds=11)).update(value=20)
         self.assertFalse(any(p["warning"] for p in self.client.get(url, params).data))
+
+    def test_workspace(self):
+        path = f"workspace/{self.z.greenhouse_id}"
+        plan = self.call(path, method="get")["plan"]
+        plan["openings"] = [
+            dict(id="d", kind="window", name="Окно", a=[100, 30], b=[180, 30])
+        ]
+        body = dict(action="publish", plan=plan, revision=0)
+        self.login("operator")
+        self.call(path, body, 403)
+        self.login("admin")
+        self.call(path, body)
+        self.call(path, body, 409)
+        self.run_heat()
+        self.login("operator")
+        self.call(path, dict(action="manual", key="d", value=True, revision=1))
+        self.assertTrue(self.call(path, method="get")["states"]["d"]["value"])
+        move = dict(
+            ids=[self.s.id],
+            point=[200, 200],
+            zone=self.z.id,
+            revision=1,
+            action="correct",
+        )
+        self.call(path, dict(move, point=[0, 0]), 400)
+        self.call(path, move)
+        self.assertTrue(Alert.objects.filter(ended_at=None).exists())
+        move.update(action="move", revision=2, point=[300, 300])
+        self.call(path, move, 409)
+        self.call(
+            path, dict(move, confirm=self.call(path, dict(move, action="preview")))
+        )
+        self.assertEqual(Alert.objects.get().reason, "moved")
+        self.login("observer")
+        self.call(path, move, 403)
+        self.login("admin")
+        self.call(
+            path,
+            dict(
+                action="profile", metric="temperature", zone=self.z.id, range=[19, 29]
+            ),
+        )
+        self.assertEqual(Threshold.objects.get().low, 18)
+        self.call(
+            path,
+            dict(
+                action="reset", metric="temperature", zone=self.z.id, sensor=self.s.id
+            ),
+        )
+        self.assertEqual(Threshold.objects.get().low, 19)
+        self.call(
+            path,
+            dict(
+                action="override", metric="temperature", zone=self.z.id, range=[21, 29]
+            ),
+        )
+        self.assertEqual(Threshold.objects.get().low, 21)
+
+    def test_barrier(self):
+        from .geometry import default_plan, route
+        from math import isinf
+
+        plan = default_plan([self.z])
+        plan["walls"] = [[[400, 30], [400, 570]]]
+        self.assertTrue(isinf(route(plan, [100, 100], [600, 100], [])))
+        self.assertEqual(
+            route(plan, [100, 100], [600, 100], [dict(a=[400, 70], b=[400, 130])]), 500
+        )
+
+    def test_contact_and_geometry(self):
+        from .models import Gateway, Channel
+        from .iot.ingest import accept
+        from .workspace import states
+        from .geometry import default_plan
+
+        h = self.z.greenhouse
+        path = f"workspace/{h.id}"
+        plan = default_plan([self.z])
+        plan["openings"] = [
+            dict(id="abc", name="Фрамуга", kind="window", a=[52, 30], b=[100, 30])
+        ]
+        self.call(path, dict(action="publish", revision=0, plan=plan))
+        g = Gateway.objects.create(
+            organization_id=1,
+            name="Шлюз",
+            protocol="mqtt",
+            endpoint="mqtt://broker:1883",
+        )
+        ch = Channel.objects.create(
+            gateway=g, metric="contact", name="Дверь", address="window"
+        )
+        self.call(path, dict(action="bind", key="abc", channel=ch.id, revision=1))
+        self.assertIsNone(states(h)["abc"]["value"])
+        self.assertTrue(accept(ch, {"value": True}, now()))
+        self.assertTrue(states(h)["abc"]["value"])
+        self.call(path, dict(action="manual", key="abc", value=False, revision=1), 400)
+        Channel.objects.filter(id=ch.id).update(last_at=now() - timedelta(minutes=5))
+        self.assertIsNone(states(h)["abc"]["value"])
+        self.call(path, dict(action="manual", key="abc", value=False, revision=1))
+        self.assertFalse(states(h)["abc"]["value"])
+        self.assertTrue(accept(ch, {"value": 1}, now()))
+        self.assertTrue(states(h)["abc"]["value"])
+        self.assertFalse(accept(ch, {"value": 2}, now()))
+        plan["zones"][str(self.z.pk)] = [[50, 30], [160, 30], [160, 90]]
+        self.call(path, dict(action="draft", revision=1, plan=plan))
+        self.call(path, dict(action="publish", revision=1, plan=plan), 400)
+        self.call(path, dict(action="discard", revision=1))
+        self.assertFalse(self.call(path, method="get")["draft"])
+
+    def test_microclimate_by_location(self):
+        from .simulation import climate_fraction
+        from .geometry import default_plan
+        from .models import LIMITS
+
+        plan = default_plan([self.z])
+        s = self.s
+        for metric in LIMITS:
+            s.metric = metric
+            field = []
+            for p in ([140, 95], [860, 95], [500, 300], [140, 505], [860, 505]):
+                s.point = p
+                a = climate_fraction(s, 7000, plan)
+                field.append(a)
+                self.assertEqual(a, climate_fraction(s, 7000, plan))
+                self.assertLess(abs(a - climate_fraction(s, 7005, plan)), 0.02)
+            self.assertGreater(max(field) - min(field), 0.1)
+            s.breeze = 1
+            changed = climate_fraction(s, 7000, plan)
+            if metric in ("temperature", "air", "co2"):
+                self.assertLess(changed, field[-1])
+            else:
+                self.assertEqual(changed, field[-1])
+            s.breeze = 0
+
+    def test_expanded_canvas(self):
+        from .geometry import rectangle, valid_point
+
+        path = f"workspace/{self.z.greenhouse_id}"
+        plan = self.call(path, method="get")["plan"]
+        plan["outline"] = rectangle(-1600, -900, 4200, 3000)
+        plan["zones"][str(self.z.id)] = plan["outline"]
+        plan["walls"] = [[[-1100, 100], [-1000, 700]]]
+        plan["openings"] = [
+            dict(id="w", name="Окно", kind="window", a=[1600, -900], b=[1700, -900])
+        ]
+        data = dict(
+            plan=plan,
+            revision=0,
+            placements={str(self.s.id): dict(point=[-800, 1200], zone=self.z.id)},
+        )
+        self.call(path, dict(data, action="draft"))
+        self.assertEqual(self.call(path, method="get")["draft"]["plan"], plan)
+        self.call(path, dict(data, action="publish"))
+        result = self.call(path, method="get")
+        self.assertEqual(result["points"][str(self.s.id)], [-800, 1200])
+        self.assertEqual(result["plan"], plan)
+        move = dict(ids=[self.s.id], zone=self.z.id, revision=1, action="correct")
+        self.call(path, dict(move, point=[-1700, 0]), 400)
+        self.call(path, dict(move, point=[1800, -220]))
+        for bad in (float("nan"), float("inf"), True, 10**400):
+            self.assertFalse(valid_point([bad, 0]))

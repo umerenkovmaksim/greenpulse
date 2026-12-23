@@ -10,7 +10,14 @@ from core.monitoring import record, Conflict
 from core.simulation import background, scenario
 
 
-UNITS = {"temperature": "°C", "air": "%", "soil": "%", "light": "лк", "co2": "ppm"}
+UNITS = {
+    "contact": "",
+    "temperature": "°C",
+    "air": "%",
+    "soil": "%",
+    "light": "лк",
+    "co2": "ppm",
+}
 
 
 def parse(payload, ch, at):
@@ -28,6 +35,11 @@ def parse(payload, ch, at):
             raise ValueError()
         for part in ch.field.split("."):
             payload = payload[part]
+    if ch.metric == "contact":
+        v = float(payload) * ch.scale + ch.offset
+        if v not in (0, 1):
+            raise ValueError()
+        return v, at
     if isinstance(payload, bool):
         raise ValueError()
     v = round(float(payload) * ch.scale + ch.offset, 5)
@@ -95,6 +107,9 @@ def accept(ch, payload, received):
             record(sensor.id, v, at, ch.gateway.protocol)
         except (Conflict, ValidationError):
             return False
+    from core.workspace import channel_event
+
+    channel_event(current, v, at)
     current.last_at = at
     current.last_value = v
     current.error = ""
@@ -125,7 +140,7 @@ def emit_values(at):
         deleted_at=None,
         channel__gateway__enabled=True,
         channel__gateway__emulated=True,
-    ).select_related("threshold")
+    ).select_related("threshold", "zone__greenhouse")
     runs = {
         r.sensor_id: r
         for r in SimulationRun.objects.order_by("sensor_id", "-id").distinct(
@@ -135,10 +150,16 @@ def emit_values(at):
     from core.models import LIMITS
 
     result = {
-        c.id: sum(LIMITS[c.metric][:2]) / 2
+        c.id: int(at.timestamp() // 45) % 2
+        if c.metric == "contact"
+        else sum(LIMITS[c.metric][:2]) / 2
         for c in Channel.objects.filter(gateway__emulated=True, sensor__isnull=True)
     }
+    from core.workspace import ventilation
+
+    breeze = ventilation()
     for s in sensors:
+        s.breeze = breeze.get(s.id, 0)
         run = runs.get(s.id)
         value = background(s, at)
         if run and not run.ended_at:

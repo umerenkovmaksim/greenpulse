@@ -16,12 +16,51 @@ class Command(BaseCommand):
     def handle(self, **kwargs):
         demo = Organization.objects.select_for_update().get(demo=True)
         if demo.initialized:
+            self.prepare(demo)
             return
         if not Greenhouse.objects.filter(organization=demo).exists():
             self.initial(demo)
         self.connect(demo)
         demo.initialized = True
         demo.save()
+        self.prepare(demo)
+
+    def prepare(self, demo):
+        from core.workspace import save_version, snapshot
+
+        for h in Greenhouse.objects.filter(
+            organization=demo,
+            layout__isnull=True,
+            archived_at=None,
+            name__in=["Северная", "Южная"],
+        ):
+            zones = list(h.zone_set.filter(archived_at=None).order_by("position"))
+            if not zones:
+                continue
+            sensors = list(Sensor.objects.filter(zone__in=zones, deleted_at=None))
+            data = snapshot(h, zones, sensors)
+            plan = data["plan"]
+            plan["openings"] = [
+                dict(
+                    id="north",
+                    kind="window",
+                    name="Северное окно",
+                    a=[735, 30],
+                    b=[821, 30],
+                ),
+                dict(id="entry", kind="door", name="Вход", a=[220, 570], b=[300, 570]),
+            ]
+            if len(zones) == 4:
+                plan["openings"] += [
+                    dict(
+                        id="middle",
+                        kind="door",
+                        name="Между зонами 1 и 2",
+                        a=[500, 130],
+                        b=[500, 200],
+                    )
+                ]
+            save_version(h, None, sensors, plan, data["points"])
 
     def initial(self, demo):
         for role in ["admin", "operator", "observer"]:
@@ -69,6 +108,7 @@ class Command(BaseCommand):
                     )
                     low, high, *_ = LIMITS[metric]
                     Threshold.objects.create(sensor=s, low=low, high=high)
+                    s.breeze = 0
                     times = [at - timedelta(minutes=n) for n in range(1439, -1, -1)]
                     Reading.objects.bulk_create(
                         [

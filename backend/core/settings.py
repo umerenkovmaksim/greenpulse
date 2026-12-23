@@ -50,7 +50,11 @@ REST_FRAMEWORK = {
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "GreenPulse",
-    "VERSION": "2.0",
+    "VERSION": "2.1",
+    "ENUM_NAME_OVERRIDES": {
+        "ClimateMetricEnum": ["temperature", "air", "soil", "light", "co2"],
+        "ChannelMetricEnum": ["temperature", "air", "soil", "light", "co2", "contact"],
+    },
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.hooks.postprocess_schema_enums",
         "core.contracts.organization_header",

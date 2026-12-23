@@ -22,6 +22,9 @@
 |Membership|core_membership|Одна запись на организацию и пользователя|
 |Gateway|core_gateway|Имя уникально в организации|
 |Channel|core_channel|Адрес и поле уникальны на шлюзе, один неснятый датчик на канал|
+|Opening|core_opening|Ключ уникален в теплице, канал закрепляется максимум за одним проёмом|
+|CropProfile|core_cropprofile|Уникальная пара organization_id и crop|
+|LogEntry|core_logentry|Индекс по greenhouse_id, kind и времени по убыванию|
 
 ## Словарь
 
@@ -58,7 +61,7 @@
 |Reading.value|float8|Да|32|Результат|
 |Reading.low|float8|Да|18|Нижняя граница в момент измерения|
 |Reading.high|float8|Да|30|Верхняя граница в момент измерения|
-|Reading.source|varchar(16)|Да|heat|Фон auto, seed, heat, dry или restore|
+|Reading.source|varchar(16)|Да|heat|Источник замера, например mqtt, auto, heat, dry, draft или restore|
 |Alert.sensor_id|bigint FK|Да|6|Проблемное устройство|
 |Alert.zone_id|bigint FK|Да|2|Зона при открытии|
 |Alert.kind|varchar(12)|Да|high|high, low, offline|
@@ -71,7 +74,7 @@
 |Alert.reason|varchar(24)|Нет|normal|Причина завершения|
 |SimulationRun.sensor_id|bigint FK|Да|6|Цель опыта|
 |SimulationRun.created_by_id|integer FK|Да|1|Инициатор|
-|SimulationRun.kind|varchar(12)|Да|heat|heat, dry, offline|
+|SimulationRun.kind|varchar(12)|Да|heat|heat, dry, offline, draft|
 |SimulationRun.stage|integer|Да|3|Индекс этапа от нуля|
 |SimulationRun.started_at|время|Да|18:59|Старт|
 |SimulationRun.ended_at|время|Нет|19:02|Остановка|
@@ -95,6 +98,37 @@
 |Channel.last_at, last_value, error|время, float8, varchar(180)|Нет|17:21, 22.8, пусто|Диагностика|
 |Sensor.channel_id, bound_at|bigint FK, время|Нет|5, 17:20|Источник и начало размещения|
 |Sensor.x, y|smallint|Да|10, 88|Координаты внутри зоны от 0 до 100|
-|Reading.x, y|smallint|Нет|10, 88|Положение при замере, пусто в старом архиве|
+|Reading.x, y|smallint|Нет|10, 88|Снимок исходных координат x и y|
+|Greenhouse.layout, draft|jsonb|Нет|NULL|Опубликованный план и черновик|
+|Greenhouse.revision|integer|Да|3|Номер версии плана|
+|Zone.overrides|jsonb|Да|{}|Переопределения диапазонов для зоны|
+|Sensor.point|jsonb|Нет|[275,165]|Координаты на плане, в том числе отрицательные. До первого размещения используются x и y внутри зоны|
+|Reading.placement|время|Нет|18:45|Начало периода размещения датчика|
+|Threshold.custom|boolean|Да|false|При true действует индивидуальная настройка|
+|CropProfile.organization_id|bigint FK|Да|1|Владелец профиля|
+|CropProfile.crop|varchar(80)|Да|Томаты|Название культуры|
+|CropProfile.ranges|jsonb|Да|{"temperature":[18,30]}|Границы по параметрам|
+|Opening.greenhouse_id|bigint FK|Да|1|Теплица|
+|Opening.key|varchar(64)|Да|north|Идентификатор на плане|
+|Opening.channel_id|bigint FK UQ|Нет|126|Канал с типом contact|
+|Opening.inverted|boolean|Да|false|Инверсия входного сигнала|
+|Opening.manual|boolean|Нет|false|Ручная отметка|
+|Opening.changed|время|Да|18:50|Последнее изменение|
+|LogEntry.greenhouse_id|bigint FK|Да|1|Теплица|
+|LogEntry.actor_id|integer FK|Нет|2|Автор или NULL для системного события|
+|LogEntry.at|время|Да|18:55|Момент записи|
+|LogEntry.kind|varchar(64)|Да|layout|Тип операции|
+|LogEntry.title|varchar(512)|Да|Опубликован план №3|Заголовок в журнале|
+|LogEntry.data|jsonb|Да|{"revision":3}|Детали операции и снимок при публикации или переносе|
 
 Внешние ключи предметной области защищены от каскадного удаления через PROTECT. Причины окончания включают normal, connected, opposite, moved, disabled и retired. Отсутствие сигнала не создаёт нулевого измерения. Время подтверждения и завершения независимо допускает NULL.
+
+## Планировка и нормативы
+
+При публикации плана сервер сопоставляет проёмы с записями Opening по теплице и ключу. Связь между Opening и Channel необязательна с обеих сторон. Новый сигнал датчика заменяет ручную отметку. При потере связи без действующей ручной отметки состояние неизвестно.
+
+Профиль ищется по организации и названию культуры Zone.crop без прямого внешнего ключа. Приоритет имеют индивидуальные настройки датчика, далее диапазон зоны, профиль культуры и базовый диапазон. Reading хранит границы на момент измерения.
+
+Исправление координат сохраняет период размещения. При физическом переносе сервер завершает активные тревоги и обновляет Sensor.bound_at. Reading.placement фиксирует начало периода. В LogEntry сохраняются снимки плана, позиций и состояний проёмов. Интерфейс получает их через workspace/{id}/, показания и динамику — через map/.
+
+[Планировка и профили](../backend/core/migrations/0003_workspace.py) · [Периоды размещения](../backend/core/migrations/0004_reading_period.py) · [Матрица трассируемости](traceability.md)

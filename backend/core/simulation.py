@@ -1,29 +1,81 @@
-from math import sin
+from math import exp, sin
 from django.db import transaction
 from django.utils.timezone import now
 from .models import LIMITS, Sensor, SimulationRun
 from .monitoring import record, check_signal, Conflict
 
 
+def climate_fraction(s, seconds, plan=None):
+    """Continuous synthetic field. Coordinates follow the current published placement."""
+    from .geometry import loc, edges
+
+    x, y = s.x / 100, s.y / 100
+    poly = plan and plan["zones"].get(str(s.zone_id))
+    if poly:
+        px, py = loc(s, plan)
+        xx, yy = zip(*poly)
+        x = (px - min(xx)) / max(1, max(xx) - min(xx))
+        y = (py - min(yy)) / max(1, max(yy) - min(yy))
+
+        # Distance to actual walls, including non-rectangular sections.
+        def distance(a, b):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            u = max(
+                0,
+                min(
+                    1,
+                    ((px - a[0]) * dx + (py - a[1]) * dy)
+                    / max(dx * dx + dy * dy, 1e-8),
+                ),
+            )
+            return ((px - a[0] - u * dx) ** 2 + (py - a[1] - u * dy) ** 2) ** 0.5
+
+        margin = min(distance(a, b) for a, b in [*edges(poly), *plan["walls"]]) / max(
+            1, min(max(xx) - min(xx), max(yy) - min(yy))
+        )
+    else:
+        margin = min(x, y, 1 - x, 1 - y)
+    wall = exp(-6 * max(0, margin))
+    phase = s.zone_id * 1.17
+    # Moving patch of sun, irrigation front and slower air circulation.
+    sun = sin(3.2 * x + 1.9 * y + seconds / 345 + phase)
+    wet = sin(4.1 * y - 1.5 * x + seconds / 475 - phase)
+    flow = sin(3 * x - 3.8 * y + seconds / 240 + phase)
+    cycle = sin(seconds / 950 + phase)
+    drift = 0.031 * sin(seconds / 73 + s.pk * 2.39) + 0.012 * sin(seconds / 33 + s.pk)
+    breeze = getattr(s, "breeze", 0)
+    fraction = {
+        "temperature": 0.59
+        + 0.13 * sun
+        - 0.22 * wall
+        + 0.055 * flow
+        - 0.045 * wet
+        - 0.42 * breeze,
+        "air": 0.52
+        + 0.12 * wet
+        - 0.12 * sun
+        + 0.09 * wall
+        - 0.05 * flow
+        - 0.35 * breeze,
+        "soil": 0.54 + 0.19 * wet - 0.08 * sun - 0.08 * wall,
+        "light": 0.6 + 0.23 * sun - 0.26 * wall + 0.08 * flow,
+        "co2": 0.39 + 0.13 * flow - 0.07 * sun + 0.05 * wet - 0.3 * breeze,
+    }[s.metric]
+    return fraction + drift + 0.055 * cycle
+
+
 def background(s, at):
     t = s.threshold
-    x = at.timestamp()
-    phase = s.zone_id * 1.17
-    wave = (
-        0.11 * sin(x / 210 + phase)
-        + 0.055 * sin(x / 68 + phase)
-        + 0.015 * sin(x / 21 + s.pk)
-        + (s.x - 50) * 0.0004
-        + (s.y - 50) * 0.0003
-        + 0.09 * sin(x / 2300 + phase)
-    )
-    fraction = {
-        "temperature": 0.52,
-        "air": 0.56,
-        "soil": 0.49,
-        "light": 0.49,
-        "co2": 0.33,
-    }[s.metric] + wave * (0.65 if s.metric == "temperature" else 1)
+    if (
+        not hasattr(s, "breeze")
+        and not s.channel_id
+        and s.pk
+        and s.metric in ("temperature", "air", "co2")
+    ):
+        from .workspace import ventilation
+
+        s.breeze = ventilation(s.id).get(s.id, 0)
+    fraction = climate_fraction(s, at.timestamp(), s.zone.greenhouse.layout)
     return max(
         t.low,
         min(
@@ -114,7 +166,8 @@ def stop(pk):
 @transaction.atomic
 def tick(pk):
     s = (
-        Sensor.objects.select_for_update()
+        Sensor.objects.select_for_update(of=("self",))
+        .select_related("zone__greenhouse", "threshold")
         .filter(pk=pk, enabled=True, deleted_at=None)
         .first()
     )

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: GreenPulse
-  version: '2.0'
+  version: '2.1'
 paths:
   /api/v1/alerts/:
     get:
@@ -1275,6 +1275,75 @@ paths:
         schema:
           type: integer
         in: header
+  /api/v1/workspace/{id}/:
+    get:
+      operationId: v1_workspace_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+        description: Номер записи журнала со снимком плана
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceData'
+          description: ''
+    post:
+      operationId: v1_workspace_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - name: X-Organization
+        required: false
+        description: ID доступной организации. По умолчанию первая доступная.
+        schema:
+          type: integer
+        in: header
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceCommand'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WorkspaceCommand'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WorkspaceCommand'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/zones/:
     get:
       operationId: v1_zones_list
@@ -1446,6 +1515,32 @@ components:
       required:
       - role
       - username
+    ActionEnum:
+      enum:
+      - draft
+      - publish
+      - discard
+      - preview
+      - correct
+      - move
+      - bind
+      - manual
+      - profile
+      - override
+      - reset
+      type: string
+      description: |-
+        * `draft` - draft
+        * `publish` - publish
+        * `discard` - discard
+        * `preview` - preview
+        * `correct` - correct
+        * `move` - move
+        * `bind` - bind
+        * `manual` - manual
+        * `profile` - profile
+        * `override` - override
+        * `reset` - reset
     ChannelData:
       type: object
       properties:
@@ -1458,7 +1553,7 @@ components:
         gateway:
           type: integer
         metric:
-          $ref: '#/components/schemas/MetricEnum'
+          $ref: '#/components/schemas/ChannelMetricEnum'
         address:
           type: string
           maxLength: 180
@@ -1518,6 +1613,22 @@ components:
       - name
       - protocol
       - sensor
+    ChannelMetricEnum:
+      enum:
+      - temperature
+      - air
+      - soil
+      - light
+      - co2
+      - contact
+      type: string
+      description: |-
+        * `temperature` - temperature
+        * `air` - air
+        * `soil` - soil
+        * `light` - light
+        * `co2` - co2
+        * `contact` - contact
     CheckResult:
       type: object
       properties:
@@ -1538,6 +1649,20 @@ components:
       - error
       - ok
       - value
+    ClimateMetricEnum:
+      enum:
+      - temperature
+      - air
+      - soil
+      - light
+      - co2
+      type: string
+      description: |-
+        * `temperature` - temperature
+        * `air` - air
+        * `soil` - soil
+        * `light` - light
+        * `co2` - co2
     Credentials:
       type: object
       properties:
@@ -1566,7 +1691,7 @@ components:
         description:
           type: string
         metric:
-          $ref: '#/components/schemas/MetricEnum'
+          $ref: '#/components/schemas/ClimateMetricEnum'
         enabled:
           type: boolean
         last_seen:
@@ -1804,7 +1929,11 @@ components:
           type: string
           format: date-time
           readOnly: true
+        custom:
+          type: boolean
+          readOnly: true
       required:
+      - custom
       - high
       - low
       - updated_at
@@ -1851,20 +1980,6 @@ components:
       - x
       - y
       - zone
-    MetricEnum:
-      enum:
-      - temperature
-      - air
-      - soil
-      - light
-      - co2
-      type: string
-      description: |-
-        * `temperature` - temperature
-        * `air` - air
-        * `soil` - soil
-        * `light` - light
-        * `co2` - co2
     OrgData:
       type: object
       properties:
@@ -2110,7 +2225,7 @@ components:
         gateway:
           type: integer
         metric:
-          $ref: '#/components/schemas/MetricEnum'
+          $ref: '#/components/schemas/ChannelMetricEnum'
         address:
           type: string
           maxLength: 180
@@ -2217,6 +2332,9 @@ components:
           type: string
           format: date-time
           readOnly: true
+        custom:
+          type: boolean
+          readOnly: true
     PatchedProfile:
       type: object
       properties:
@@ -2258,7 +2376,7 @@ components:
         description:
           type: string
         metric:
-          $ref: '#/components/schemas/MetricEnum'
+          $ref: '#/components/schemas/ClimateMetricEnum'
         enabled:
           type: boolean
         last_seen:
@@ -2504,7 +2622,7 @@ components:
         description:
           type: string
         metric:
-          $ref: '#/components/schemas/MetricEnum'
+          $ref: '#/components/schemas/ClimateMetricEnum'
         enabled:
           type: boolean
         last_seen:
@@ -2598,6 +2716,86 @@ components:
       - organizations
       - role
       - username
+    WorkspaceCommand:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        revision:
+          type: integer
+        plan:
+          type: object
+          additionalProperties: {}
+        placements:
+          type: object
+          additionalProperties: {}
+        ids:
+          type: array
+          items:
+            type: integer
+        point:
+          type: array
+          items:
+            type: number
+            format: double
+        zone:
+          type: integer
+        confirm:
+          type: object
+          additionalProperties: {}
+        key:
+          type: string
+        channel:
+          type: integer
+          nullable: true
+        value:
+          type: boolean
+        inverted:
+          type: boolean
+        metric:
+          type: string
+        sensor:
+          type: integer
+        range:
+          type: array
+          items:
+            type: number
+            format: double
+          nullable: true
+      required:
+      - action
+    WorkspaceData:
+      type: object
+      properties:
+        plan:
+          type: object
+          additionalProperties: {}
+        revision:
+          type: integer
+        points:
+          type: object
+          additionalProperties: {}
+        states:
+          type: object
+          additionalProperties: {}
+        journal:
+          type: array
+          items: {}
+        draft:
+          type: object
+          additionalProperties: {}
+          nullable: true
+        profiles:
+          type: object
+          additionalProperties: {}
+        overrides:
+          type: object
+          additionalProperties: {}
+      required:
+      - plan
+      - points
+      - revision
+      - states
     ZoneData:
       type: object
       properties:

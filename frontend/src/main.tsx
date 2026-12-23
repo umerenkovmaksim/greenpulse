@@ -35,7 +35,7 @@ import { Input } from "./ui/input";
 import { Sheet, SheetTitle, SheetContent, SheetDescription } from "./ui/sheet";
 import { Glasshouse } from "./Glasshouse";
 import { Theme } from "./Theme";
-import { Dashboard } from "./Dashboard";
+import { OverviewPage, HousePage } from "./OverviewPage";
 import { Incident } from "./History";
 import { Facilities, Devices, Alerts, Simulator, Accounts } from "./Management";
 import {
@@ -166,8 +166,8 @@ function Login({ done }: { done: (u: User) => void }) {
 const links = [
   ["/", "Обзор", LayoutDashboard],
   ["/greenhouses", "Теплицы", House],
-  ["/sensors", "Датчики", Radio],
-  ["/analytics", "Аналитика", ChartNoAxesCombined],
+  ["/sensors", "Все датчики", Radio],
+  ["/analytics", "Сравнение теплиц", ChartNoAxesCombined],
   ["/alerts", "Тревоги", Bell],
   ["/connections", "Подключения", Network],
   ["/simulation", "Симуляция", FlaskConical],
@@ -184,19 +184,26 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
     [menu, toggle] = useState(false);
   const nav = useNavigate();
   const lastFocus = useRef<HTMLElement | null>(null);
-  const house = houses.find((h) => h.id === hid) || houses[0];
-  const {
-    data: live,
-    error,
-    refetch,
-  } = useGet<Overview>(
-    house ? "overview/?greenhouse=" + house.id : "overview/",
-    2500,
-  );
+  const location = useLocation();
+  const local =
+    location.pathname === "/greenhouses" || location.pathname === "/simulation";
+  const wanted =
+    Number(new URLSearchParams(location.search).get("house")) || hid;
+  const house = houses.find((h) => h.id === wanted) || houses[0];
+  const { data: all, error, refetch } = useGet<Overview>("overview/", 2500);
+  const localZones = all?.zones.filter((z) => z.greenhouse === house?.id) || [];
+  const ids = new Set(localZones.map((z) => z.id));
+  const live = all && {
+    ...all,
+    zones: localZones,
+    sensors: all.sensors.filter((s) => ids.has(s.zone)),
+    alerts: all.alerts.filter((a) => ids.has(a.zone)),
+  };
   const previous = useRef<Set<number> | null>(null);
   const select = useCallback((id: number) => setZone(id), []);
   const choose = (id: number) => {
     setHouse(id);
+    if (location.pathname === "/greenhouses") nav("/greenhouses?house=" + id);
     setZone(0);
   };
   const go = (e: Episode) => {
@@ -207,7 +214,16 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
     }
     setHouse(z.greenhouse);
     select(e.zone);
-    nav("/");
+    nav(
+      "/greenhouses?house=" +
+        z.greenhouse +
+        "&zone=" +
+        e.zone +
+        "&metric=" +
+        e.metric +
+        "&sensor=" +
+        e.sensor,
+    );
   };
   const zone =
     live?.zones.find((z) => z.id === zid) ||
@@ -217,7 +233,7 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
     if (zone && zone.id !== zid) select(zone.id);
   }, [zone?.id, zid]);
   useEffect(() => {
-    if (!live) return;
+    if (!live || !all) return;
     for (const e of live.global_alerts)
       if (previous.current && !previous.current.has(e.id))
         toast.error(e.house + " · " + e.zone_name + " · " + metrics[e.metric], {
@@ -225,7 +241,8 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
         });
     previous.current = new Set(live.global_alerts.map((e) => e.id));
   }, [live]);
-  if (!live) return <Loading retry={error ? () => refetch() : undefined} />;
+  if (!live || !all)
+    return <Loading retry={error ? () => refetch() : undefined} />;
   const count = live.global_alerts.filter((e) => !e.author).length;
   const stale =
     live.updated && Date.parse(live.time) - Date.parse(live.updated) > 18000;
@@ -287,6 +304,7 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
         house,
         zone,
         live,
+        all,
         select,
         choose,
         inspect: (id) => {
@@ -315,22 +333,24 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
           >
             <Menu />
           </button>
-          <div className="site">
-            <House />
-            <select
-              value={house?.id || ""}
-              aria-label="Теплица"
-              onChange={(e) => choose(+e.target.value)}
-            >
-              {!houses.length && <option value="">Нет теплиц</option>}
-              {houses.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown />
-          </div>
+          {local && (
+            <div className="site">
+              <House />
+              <select
+                value={house?.id || ""}
+                aria-label="Теплица"
+                onChange={(e) => choose(+e.target.value)}
+              >
+                {!houses.length && <option value="">Нет теплиц</option>}
+                {houses.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown />
+            </div>
+          )}
           <span className="pill">
             <Activity />{" "}
             {user.organizations.find((o) => o.id === user.organization)?.demo
@@ -365,9 +385,12 @@ function Workspace({ user, logout }: { user: User; logout: () => void }) {
             )
           )}
           <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/analytics" element={<Dashboard analytics />} />
-            <Route path="/greenhouses" element={<Facilities />} />
+            <Route path="/" element={<OverviewPage />} />
+            <Route path="/analytics" element={<OverviewPage compare />} />
+            <Route
+              path="/greenhouses"
+              element={<HousePage key={house?.id} />}
+            />
             <Route path="/sensors" element={<Devices />} />
             <Route path="/alerts" element={<Alerts />} />
             {edit && <Route path="/connections" element={<Connections />} />}
