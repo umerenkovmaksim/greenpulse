@@ -2,7 +2,8 @@ from rest_framework import permissions
 from rest_framework.exceptions import PermissionDenied
 from .models import Membership
 
-ROLES = ["admin", "operator", "observer"]
+ROLES = ["observer", "operator", "admin"]
+ROLE_LEVEL = {role: level for level, role in enumerate(ROLES)}
 
 
 def memberships(user):
@@ -30,21 +31,17 @@ def resolve(request, user):
     return None
 
 
+def required_role(view, request):
+    if request.method in permissions.SAFE_METHODS:
+        return getattr(view, "read_role", "observer")
+    if getattr(view, "action", None) in getattr(view, "admin_actions", ()):
+        return "admin"
+    return getattr(view, "write_role", "admin")
+
+
 class Member(permissions.BasePermission):
     def has_permission(self, request, view):
-        r = resolve(request, request.user)
-        return bool(
-            r
-            and (
-                r == "admin"
-                or (
-                    not getattr(view, "admin_only", False)
-                    and (
-                        request.method in permissions.SAFE_METHODS
-                        or r == "operator"
-                        and getattr(view, "operator", False)
-                        and getattr(view, "action", None) != "threshold"
-                    )
-                )
-            )
-        )
+        role = resolve(request, request.user)
+        if not role:
+            return False
+        return ROLE_LEVEL[role] >= ROLE_LEVEL[required_role(view, request)]

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { test, expect, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
-import { Theme } from "./Theme";
-import { Glasshouse } from "./Glasshouse";
-import { fmt } from "./api";
+import { Theme } from "./components/Theme";
+import { Glasshouse } from "./features/greenhouse/Glasshouse";
+import { fmt } from "./lib/api";
 test("Схема передаёт идентификатор зоны", () => {
   const select = vi.fn();
   const view = render(<Glasshouse onPick={select} />);

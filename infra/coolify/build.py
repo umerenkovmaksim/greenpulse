@@ -13,9 +13,9 @@ repo = here.parents[1]
 
 
 def tracked(folder):
-    return subprocess.check_output(
-        ["git", "ls-files", folder], cwd=repo, text=True
-    ).splitlines()
+    return [p for p in subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", folder], cwd=repo, text=True
+    ).splitlines() if (repo / p).is_file()]
 
 
 def bundle(files):
@@ -48,19 +48,19 @@ app = read(
     ["manage.py"]
     + [
         p.removeprefix("backend/")
-        for p in tracked("backend/core")
-        if p.endswith(".py") and not p.endswith("tests.py")
+        for p in tracked("backend/core") + tracked("backend/config")
+        if p.endswith(".py") and "/tests/" not in p
     ],
 )
 app.update(read("infra/coolify", ["start.sh", "broker.conf", "web.conf"]))
-app["core/settings.py"] += """
+app["config/settings.py"] += """
 ALLOWED_HOSTS = ["greenpulse.umerenkov.dev","127.0.0.1","localhost"]
 CSRF_TRUSTED_ORIGINS = ["https://greenpulse.umerenkov.dev"]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 """
-for path in ("core/connections.py", "core/iot/transport.py"):
+for path in ("core/views/resources/connections.py", "core/iot/transport.py"):
     app[path] = (
         app[path]
         .replace("mqtt://broker:1883", "mqtt://127.0.0.1:1883")

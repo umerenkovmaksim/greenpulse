@@ -6,8 +6,8 @@ from django.utils.timezone import now, is_aware
 from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import ValidationError
 from core.models import Channel, Sensor, SimulationRun
-from core.monitoring import record, Conflict
-from core.simulation import background, scenario
+from core.services.monitoring import record, Conflict
+from core.services.simulation import background, scenario
 
 
 UNITS = {
@@ -107,7 +107,7 @@ def accept(ch, payload, received):
             record(sensor.id, v, at, ch.gateway.protocol)
         except (Conflict, ValidationError):
             return False
-    from core.workspace import channel_event
+    from core.views.workspace import channel_event
 
     channel_event(current, v, at)
     current.last_at = at
@@ -155,7 +155,7 @@ def emit_values(at):
         else sum(LIMITS[c.metric][:2]) / 2
         for c in Channel.objects.filter(gateway__emulated=True, sensor__isnull=True)
     }
-    from core.workspace import ventilation
+    from core.views.workspace import ventilation
 
     breeze = ventilation()
     for s in sensors:

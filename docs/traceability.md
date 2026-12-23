@@ -1,63 +1,39 @@
-# Связь проектных моделей с реализацией
+# Матрица трассируемости
 
-Все модули Python указаны относительно `backend/core/`, компоненты React относительно `frontend/src/`. HTTP-пути приведены относительно `/api/v1/`. [Связь ER с таблицами](data-model.md) охватывает все 14 моделей приложения и стандартную модель User.
+Адреса запросов приведены относительно `/api/v1/`. [Маршруты Django](../backend/config/urls.py) · [HTTP API](api.md) · [Таблицы и ограничения](data-model.md).
 
-|IDEF0|Код|Действие или результат|
-|---|---|---|
-|A0|urls.py, main.tsx|Войти и открыть обзор|
-|A1|facilities.py, workspace.py, simulation.start|Создать датчик, настроить порог, включить сценарий|
-|A2|management/commands/simulate.py, iot/transport.py, iot/ingest.py, iot/batch.py|Получить очередной сигнал|
-|A3|monitoring.py|Записать показание и обработать отклонение|
-|A31|record, check_signal|Проверить время и шкалу|
-|A32|record, Sensor.threshold|Сравнить с low и high|
-|A33|record, acknowledge, interrupt|Изменить эпизод|
-|A4|api.Overview, Readings, Alerts, OverviewPage.tsx, MapView.tsx, spatial.ts, map.py, History.tsx|Показать карту, график и журнал|
+## Функции IDEF0
 
-|DFD|Где проверить поток|
-|---|---|
-|F1|POST sensors/, PATCH sensors/{id}/threshold/, POST simulation/runs/|
-|F2|POST alerts/{id}/acknowledge/|
-|F3|GET overview/, readings/, alerts/, map/, workspace/{id}/|
-|F4|api.py, workspace.py и map.py → OverviewPage, HousePage, Heat и Events|
-|F5|simulation.tick и iot.ingest.emit_values читают Sensor, Threshold, SimulationRun. snapshot читает Channel и Gateway|
-|F6|accept или tick → record, store_batch → bulk_create, tick → check_signal|
-|F7|facilities.Resource, Limits → core_sensor, core_zone, core_greenhouse, core_threshold|
-|F8|start и stop → core_simulationrun|
-|F9|simulation.tick и emit_values читают stage|
-|F10|record читает metric, zone_id|
-|F11|Reading.objects.create или bulk_create → core_reading|
-|F12|record получает value и at, check_signal получает at|
-|F13|s.threshold.low и high|
-|F14|Alert.objects.get_or_create, update, save → core_alert|
-|F15|Alert.objects.filter и select_for_update|
-|F16|events() → GET alerts/|
-|F17|Reading.objects.filter → GET readings/|
-|F18|Zone и Sensor → GET overview/. План, состояния и история → GET workspace/{id}/|
-|F19|SensorData.update, Resource.perform_destroy или перенос в Workspace → interrupt|
-|F20|Переменная kind в record, отдельный вид offline в check_signal|
-|F21|Открытые Alert в opened, запись event в acknowledge|
-|F22|Вычисленный extreme, acknowledged_by либо ended_at перед сохранением|
+| Блок | Реализация | Результат |
+| --- | --- | --- |
+| A0 | [main.tsx](../frontend/src/main.tsx), [accounts.py](../backend/core/views/accounts.py), [access.py](../backend/core/access.py) | Сеанс и роль в выбранной организации |
+| A1 | [facilities.py](../backend/core/views/resources/facilities.py), [workspace.py](../backend/core/views/workspace.py), [simulation.py](../backend/core/services/simulation.py) | Настройки объектов, пороги и сценарии |
+| A2 | [simulate.py](../backend/core/management/commands/simulate.py), [telemetry.py](../backend/core/management/commands/telemetry.py), [transport.py](../backend/core/iot/transport.py) | Получение показаний и проверка связи |
+| A3 | [monitoring.py](../backend/core/services/monitoring.py), [ingest.py](../backend/core/iot/ingest.py), [batch.py](../backend/core/iot/batch.py) | Запись измерений и обработка тревог |
+| A4 | [endpoints.py](../backend/core/views/climate/endpoints.py), [OverviewPage.tsx](../frontend/src/features/overview/OverviewPage.tsx), [HousePage.tsx](../frontend/src/features/overview/HousePage.tsx), [History.tsx](../frontend/src/features/history/History.tsx) | Обзор, графики и журнал |
 
-|BPMN|Исполнитель и операция|
-|---|---|
-|B1|record открывает Alert с kind=high|
-|B2|Оператор проверяет зону в HousePage, открывает Incident|
-|B3|Кнопка «Принять в работу» отправляет POST alerts/{id}/acknowledge/|
-|B4|monitoring.acknowledge сохраняет первого сотрудника под блокировкой|
-|B5|simulate или telemetry продолжает такты, stop возобновляет фон|
-|B6|record выставляет ended_at, reason=normal, Events показывает результат|
+Декомпозиция A3: проверка шкалы и времени (`parse`, `record`, `check_signal`) → сравнение с порогами (`store_batch`, `Sensor.threshold`) → изменение состояния тревоги (`acknowledge`, `interrupt`).
 
-## Расширение GreenPulse
+## Потоки DFD
 
-|Задача|Реализация|Проверка|
-|---|---|---|
-|Изоляция данных|access.py, accounts.py, Membership и заголовок X-Organization|test_isolation, test_share_user и настройка пустой организации в браузере|
-|Приём показаний|connections.py, iot/transport.py, iot/ingest.py, iot/batch.py|test_channels, test_webhook_secret, [проверка стенда](../scripts/check_stand.py)|
-|Планировка и перенос|[Editor.tsx](../frontend/src/Editor.tsx) → POST workspace/{id}/ → [workspace.py](../backend/core/workspace.py), geometry.py → Greenhouse.layout, Sensor.point, Reading.placement|test_workspace, test_position, test_barrier|
-|Двери и окна|Contacts → bind и manual → Opening, Channel → opening_state|test_contact_and_geometry|
-|Нормативы|Norms → profile, override и reset → CropProfile, Zone.overrides, Threshold.custom|test_workspace|
-|Журнал теплицы|log и save_version → LogEntry → activity → Journal в [OverviewPage.tsx](../frontend/src/OverviewPage.tsx)|Сравнить опубликованный снимок и текущую версию|
-|Тепловые карты|[map.py](../backend/core/map.py) → GET map/ → [MapView.tsx](../frontend/src/MapView.tsx) и [spatial.ts](../frontend/src/spatial.ts). Отдельно GET workspace/{id}/ передаёт геометрию|test_local_warning, spatial.test.ts и проверка пяти параметров в demo.spec.ts|
-|Эмуляция микроклимата|simulation.climate_fraction, workspace.ventilation и iot.ingest.emit_values → каналы эмуляторов|test_microclimate_by_location, test_emulated_batch|
+- F1–F4 — запросы интерфейса: настройки, подтверждение, чтение обзора, карты и истории.
+- F5–F9 — опрос и эмуляция: `snapshot`, `emit_values`, `accept`/`tick`, запуск и остановка `SimulationRun`.
+- F10–F15 — обработка измерения: `record` или `store_batch`, запись `Reading` и изменение `Alert`.
+- F16–F22 — выдача результата: `events()`, временной ряд, план и журнал, причины завершения тревоги.
 
-Испытания приборов на объекте, управление поливом и внешние уведомления выходят за границы стенда.
+## Сценарий BPMN
+
+Перегрева в зоне томатов касаются `record` (открытие тревоги и обновление максимума), `acknowledge` (первый автор), `stop` и следующий замер с `reason=normal`. Проверяется в `test_episode`, `test_competing_acknowledgements` и [demo.spec.ts](../frontend/e2e/demo.spec.ts).
+
+## Подсистемы
+
+| Подсистема | Реализация | Проверка |
+| --- | --- | --- |
+| Доступ | `Membership`, `X-Organization`, `resolve` | `test_isolation`, `test_share_user` |
+| Подключения | [connections.py](../backend/core/views/resources/connections.py), `transport`, `ingest`, `batch` | `test_channels`, `test_webhook_secret` |
+| Планировка | [Editor.tsx](../frontend/src/features/greenhouse/Editor.tsx) → `Workspace` → [geometry.py](../backend/core/services/geometry.py) | `test_workspace`, `test_position`, `test_barrier` |
+| Нормативы | `Norms` → `profile`, `override`, `reset` → `CropProfile`, `Zone.overrides`, `Threshold.custom` | `test_workspace` |
+| Тепловая карта | [map.py](../backend/core/views/climate/map.py) → [MapView.tsx](../frontend/src/features/greenhouse/MapView.tsx), [spatial.ts](../frontend/src/features/greenhouse/spatial.ts) | `test_local_warning`, [spatial.test.ts](../frontend/src/features/greenhouse/spatial.test.ts) |
+| Эмуляция | `climate_fraction`, `ventilation`, `emit_values` | `test_microclimate_by_location`, `test_emulated_batch` |
+
+[Серверные тесты](../backend/core/tests/test_core.py) · [Проверка стенда](../scripts/check_stand.py) · [Браузерные сценарии](../frontend/e2e/demo.spec.ts)

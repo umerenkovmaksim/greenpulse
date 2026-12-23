@@ -5,7 +5,7 @@ from django.utils.timezone import now
 from time import sleep, monotonic
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
-from core.simulation import tick, Sensor
+from core.services.simulation import tick, Sensor
 
 
 class Command(BaseCommand):
@@ -15,7 +15,7 @@ class Command(BaseCommand):
             if not c.fetchone()[0]:
                 raise CommandError("Генератор уже работает")
             ready = monotonic() + 15
-            from core.workspace import scan
+            from core.views.workspace import scan
 
             next_scan = ready
             while True:

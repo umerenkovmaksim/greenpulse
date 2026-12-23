@@ -1,5 +1,5 @@
 import { Network, Building2 } from "lucide-react";
-import { Connections } from "./Connections";
+import { Connections } from "./features/connections/Connections";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -33,11 +33,13 @@ import {
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Sheet, SheetTitle, SheetContent, SheetDescription } from "./ui/sheet";
-import { Glasshouse } from "./Glasshouse";
-import { Theme } from "./Theme";
-import { OverviewPage, HousePage } from "./OverviewPage";
-import { Incident } from "./History";
-import { Facilities, Devices, Alerts, Simulator, Accounts } from "./Management";
+import { Glasshouse } from "./features/greenhouse/Glasshouse";
+import { Theme } from "./components/Theme";
+import { OverviewPage } from "./features/overview/OverviewPage";
+import { HousePage } from "./features/overview/HousePage";
+import { Incident } from "./features/history/History";
+import { Facilities, Devices } from "./features/management/Management";
+import { Alerts, Simulator, Accounts } from "./features/management/Admin";
 import {
   client,
   api,
@@ -52,9 +54,9 @@ import {
   type House as Site,
   type Overview,
   type Episode,
-} from "./api";
-import "./base.css";
-import "./style.css";
+} from "./lib/api";
+import "./styles/base.css";
+import "./styles/style.css";
 
 function Brand() {
   return (
@@ -496,4 +498,4 @@ createRoot(document.getElementById("root")!).render(
     </BrowserRouter>
   </QueryClientProvider>,
 );
-import "./greenpulse.css";
+import "./styles/greenpulse.css";

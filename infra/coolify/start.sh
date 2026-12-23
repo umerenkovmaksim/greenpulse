@@ -10,7 +10,7 @@ python manage.py simulate &
 sim=$!
 python manage.py telemetry &
 receiver=$!
-gunicorn --bind 127.0.0.1:8000 --workers 2 core.wsgi:application &
+gunicorn --bind 127.0.0.1:8000 --workers 2 config.wsgi:application &
 api=$!
 nginx -c /app/web.conf -g 'daemon off;' &
 web=$!

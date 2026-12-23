@@ -1,4 +1,4 @@
-"""Write a burst of simultaneous emulator readings in one short transaction."""
+"""Пакетная запись одновременных показаний эмуляторов в одной короткой транзакции."""
 
 import asyncio
 import logging
@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 
 @transaction.atomic
 def store_batch(packets):
-    # Lock in stable order, recheck assignments after network I/O.
+    # Блокируем в постоянном порядке и перепроверяем привязки после сетевого обмена.
     channels = {
         c.pk: c
         for c in Channel.objects.filter(
@@ -90,7 +90,7 @@ def store_batch(packets):
                 continue
             t = s.threshold
             if not t.low <= v <= t.high:
-                # The usual path updates extrema and transitions during an incident.
+                # Штатный путь обновляет экстремум и переходы во время тревоги.
                 decisions.append(accept(ch, payload, received))
                 continue
             readings.append(
@@ -149,13 +149,13 @@ class Collector:
 
     async def flush(self):
         await asyncio.sleep(0.55)
-        packets, futures = zip(*self.pending.values())
+        packets, futures = zip(*self.pending.values(), strict=True)
         self.pending.clear()
         try:
             results = await sync_to_async(store_batch)(packets)
         except Exception as exc:
             log.error("Ошибка записи пакета: %s", type(exc).__name__)
             results = [False] * len(packets)
-        for future, result in zip(futures, results):
+        for future, result in zip(futures, results, strict=True):
             if not future.done():
                 future.set_result(result)

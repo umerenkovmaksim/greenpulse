@@ -6,7 +6,7 @@ from django.utils.timezone import now
 from core.iot.ingest import accept
 from core.iot.transport import packet
 from core.models import Sensor, Alert, Membership, PROTOCOLS
-from core.simulation import start, stop
+from core.services.simulation import start, stop
 
 
 def wait(condition, seconds=38):

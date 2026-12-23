@@ -15,7 +15,7 @@ from aiohttp import web
 from aiocoap import resource
 from asyncua import Server, Client, ua
 from django.utils.timezone import now
-from core.connections import secret, MQTT, PUSH
+from core.views.resources.connections import secret, MQTT, PUSH
 from .ingest import snapshot, emit_values, fault
 from .batch import Collector
 from . import modbus
@@ -115,7 +115,7 @@ class Stand:
         try:
             data = await request.json()
         except ValueError:
-            raise web.HTTPBadRequest()
+            raise web.HTTPBadRequest() from None
         valid = [
             await self.collector.deliver(c, data, now(), confirm=True) for c in channels
         ]

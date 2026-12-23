@@ -5,8 +5,8 @@ from django.contrib.auth.models import User, Group
 from django.db import transaction
 from django.utils.timezone import now
 from core.models import Greenhouse, Zone, Sensor, Reading, Threshold, LIMITS
-from core.simulation import background
-from core.connections import protect, ENDPOINTS
+from core.services.simulation import background
+from core.views.resources.connections import protect, ENDPOINTS
 from core.models import Organization, Membership, Gateway, Channel, PROTOCOLS
 import secrets
 
@@ -26,7 +26,7 @@ class Command(BaseCommand):
         self.prepare(demo)
 
     def prepare(self, demo):
-        from core.workspace import save_version, snapshot
+        from core.views.workspace import save_version, snapshot
 
         for h in Greenhouse.objects.filter(
             organization=demo,
@@ -97,6 +97,7 @@ class Command(BaseCommand):
                         "Освещённость",
                         "Углекислый газ",
                     ],
+                    strict=True,
                 ):
                     s = Sensor.objects.create(
                         organization=demo,
