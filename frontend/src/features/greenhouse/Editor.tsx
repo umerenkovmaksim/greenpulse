@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { usePlanView } from "./usePlanView";
 import {
   Undo2,
@@ -81,7 +81,7 @@ export function Editor({ w, selected }: { w: Space; selected: number }) {
   const [pending, confirm] = useState<Pending>(),
     [busy, wait] = useState(false);
   const [history, push] = useState<Draft[]>([]),
-    [future, redo] = useState<Draft[]>([]);
+    [future, redo] = useState<(Draft | Pt)[]>([]);
   const [ghost, preview] = useState<Pt>();
   const base: Draft = { base: w.revision, plan: w.plan, placements: {} };
   const cur = draft || base,
@@ -121,7 +121,60 @@ export function Editor({ w, selected }: { w: Space; selected: number }) {
     redo([]);
     setDraft(d);
   }
+  // Незавершённый контур отменяем по точкам, готовые объекты — целиком.
+  const canUndo = !busy && (work.length > 0 || history.length > 0);
+  const canRedo = !busy && future.length > 0;
+  function undoStep() {
+    if (!canUndo) return;
+    if (work.length) {
+      redo([...future, work.at(-1)!]);
+      make(work.slice(0, -1));
+      return;
+    }
+    redo([...future, cur]);
+    setDraft(history.at(-1));
+    push(history.slice(0, -1));
+    ruler(undefined);
+  }
+  function redoStep() {
+    const next = future.at(-1);
+    if (!canRedo || !next) return;
+    redo(future.slice(0, -1));
+    if (Array.isArray(next)) {
+      make([...work, next]);
+      return;
+    }
+    push([...history, cur]);
+    setDraft(next);
+    ruler(undefined);
+  }
+  useEffect(() => {
+    if (!admin || pending || busy) return;
+    function onKey(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        !(event.ctrlKey || event.metaKey) ||
+        (event.code !== "KeyZ" && event.key.toLowerCase() !== "z") ||
+        (event.target instanceof Element &&
+          event.target.closest("input, textarea, select, [contenteditable], [role=dialog]"))
+      )
+        return;
+      if (event.shiftKey ? !canRedo : !canUndo) return;
+      event.preventDefault();
+      if (event.shiftKey) redoStep();
+      else undoStep();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  function addPoint(p: Pt) {
+    redo([]);
+    make([...work, p]);
+  }
   function mode(i: number) {
+    redo((steps) => steps.filter((step) => !Array.isArray(step)));
     setTool(i);
     make([]);
     ruler(undefined);
@@ -154,7 +207,7 @@ export function Editor({ w, selected }: { w: Space; selected: number }) {
   function draw(p: Pt) {
     if ([1, 2, 6].includes(tool)) {
       if (work.length >= 3 && dist(work[0], p) < 12 * k) finish();
-      else if (!work.length || dist(work.at(-1)!, p) > 1) make([...work, p]);
+      else if (!work.length || dist(work.at(-1)!, p) > 1) addPoint(p);
       return;
     }
     const nearest = walls(plan).sort(
@@ -195,17 +248,17 @@ export function Editor({ w, selected }: { w: Space; selected: number }) {
         (o) => dist(project([o.a, o.b], p), p) < 16 * k,
       );
       const j = plan.walls.findIndex((l) => dist(project(l, p), p) < 16 * k);
-      const k = plan.paths.findIndex((poly) => inside(poly, p));
-      if (i >= 0 || j >= 0 || k >= 0)
+      const pathIndex = plan.paths.findIndex((poly) => inside(poly, p));
+      if (i >= 0 || j >= 0 || pathIndex >= 0)
         modify((d) => {
           if (i >= 0) d.plan.openings.splice(i, 1);
           else if (j >= 0) d.plan.walls.splice(j, 1);
-          else d.plan.paths.splice(k, 1);
+          else d.plan.paths.splice(pathIndex, 1);
         });
       return;
     }
     if (!work.length) {
-      make([p]);
+      addPoint(p);
       return;
     }
     if (dist(work[0], p) < 1) return;
@@ -347,25 +400,21 @@ export function Editor({ w, selected }: { w: Space; selected: number }) {
             <>
               <button
                 className="icon"
-                title="Отменить"
-                disabled={!history.length}
-                onClick={() => {
-                  redo([...future, cur]);
-                  setDraft(history.at(-1));
-                  push(history.slice(0, -1));
-                }}
+                aria-label="Отменить"
+                aria-keyshortcuts="Control+Z Meta+Z"
+                title="Отменить (Ctrl+Z / ⌘Z)"
+                disabled={!canUndo}
+                onClick={undoStep}
               >
                 <Undo2 />
               </button>
               <button
                 className="icon"
-                title="Повторить"
-                disabled={!future.length}
-                onClick={() => {
-                  push([...history, cur]);
-                  setDraft(future.at(-1));
-                  redo(future.slice(0, -1));
-                }}
+                aria-label="Повторить"
+                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
+                title="Повторить (Ctrl+Shift+Z / ⌘⇧Z)"
+                disabled={!canRedo}
+                onClick={redoStep}
               >
                 <Redo2 />
               </button>
@@ -653,10 +702,7 @@ export function Editor({ w, selected }: { w: Space; selected: number }) {
                 </Button>
               )}
               {!!work.length && (
-                <button
-                  className="link"
-                  onClick={() => make(work.slice(0, -1))}
-                >
+                <button className="link" onClick={undoStep} disabled={!canUndo}>
                   Убрать последнюю точку
                 </button>
               )}

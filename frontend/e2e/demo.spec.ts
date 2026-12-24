@@ -332,7 +332,7 @@ test("пять параметров тепловой карты и группа 
       .locator(".gp-detail")
       .screenshot({ path: "gp-results/field-" + m + ".png" });
   }
-  await p.getByLabel("Шкала", { exact: true }).selectOption("fixed");
+  await expect(p.getByLabel("Шкала", { exact: true })).toHaveValue("fixed");
   await expect(p.locator(".gp-legend")).toContainText("350");
   await p.getByLabel("Изолинии").uncheck();
   await expect(p.locator(".gp-contours")).toHaveCount(0);
@@ -361,6 +361,60 @@ test("пять параметров тепловой карты и группа 
       await p.getByText("Весь план", { exact: false }).click();
     }
   }
+});
+
+test("Отмена и повтор в планировке с клавиатуры", async ({ page: p }) => {
+  await login(p, "admin");
+  const scale = p.getByLabel("Шкала", { exact: true });
+  await expect(scale).toHaveValue("auto");
+  await p.locator(".gp-house").first().getByText("На план").click();
+  await expect(scale).toHaveValue("fixed");
+  await expect(p.locator(".gp-legend")).toContainText("≤ 18");
+  await scale.selectOption({ label: "Адаптивная" });
+  await expect(scale).toHaveValue("auto");
+  await expect(p.locator(".gp-legend")).not.toContainText("≤");
+
+  const button = (name: string) => p.getByRole("button", { name, exact: true });
+  await button("Планировка").click();
+  const svg = p.locator(".gp-canvas");
+  await expect(svg).toBeVisible();
+  const box = (await svg.boundingBox())!;
+  const place = (x: number, y: number) =>
+    p.mouse.click(box.x + x * box.width, box.y + y * box.height);
+  const segments = svg.locator("polyline");
+  const before = await segments.count();
+  const point = button("Убрать последнюю точку");
+  await button("Стена").click();
+  await place(0.2, 0.3);
+  await expect(point).toBeVisible();
+  await p.keyboard.press("Control+z");
+  await expect(point).toHaveCount(0);
+  await p.keyboard.press("Control+Shift+z");
+  await expect(point).toBeVisible();
+  await place(0.4, 0.3);
+  await expect(segments).toHaveCount(before + 1);
+  await p.keyboard.press("Control+z");
+  await expect(segments).toHaveCount(before);
+  await button("Повторить").click();
+  await expect(segments).toHaveCount(before + 1);
+  await button("Удалить").click();
+  await place(0.3, 0.3);
+  await expect(segments).toHaveCount(before);
+  await p.keyboard.press("Meta+z");
+  await expect(segments).toHaveCount(before + 1);
+  await p.keyboard.press("Meta+Shift+z");
+  await expect(segments).toHaveCount(before);
+
+  await button("Масштаб").click();
+  await place(0.4, 0.05);
+  await p.getByPlaceholder("Длина в метрах").focus();
+  await p.keyboard.press("Control+z");
+  await expect(button("Повторить")).toBeDisabled();
+  await button("Отменить").click();
+  await expect(segments).toHaveCount(before + 1);
+  await button("Контур").click();
+  await place(0.2, 0.3);
+  await expect(button("Повторить")).toBeDisabled();
 });
 
 test("Навигация по холсту без смены инструментов", async ({ page: p }) => {

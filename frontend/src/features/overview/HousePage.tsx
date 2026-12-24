@@ -380,7 +380,7 @@ function Analytics({ initial }: { initial: Metric }) {
 export function HousePage() {
   const { live, all, house, edit, inspect, zone, select } = useApp();
   const [query, update] = useSearchParams();
-  const settings = useMapOptions();
+  const settings = useMapOptions("fixed");
   const tab = Number(query.get("tab")) || 0;
   const [m, metric] = useState<Metric>("temperature"),
     [mode, set] = useState(0),

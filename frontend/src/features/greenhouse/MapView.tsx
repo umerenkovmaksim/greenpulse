@@ -55,8 +55,8 @@ function Surface({ frame }: { frame: Frame }) {
     </g>
   );
 }
-export function useMapOptions() {
-  const [fixed, setFixed] = useState(false);
+export function useMapOptions(initialScale: "fixed" | "auto" = "auto") {
+  const [fixed, setFixed] = useState(initialScale === "fixed");
   const [lines, setLines] = useState(true);
   const [labels, setLabels] = useState(true);
   return { fixed, setFixed, lines, setLines, labels, setLabels };
@@ -78,7 +78,7 @@ export function MapOptions({
           value={fixed ? "fixed" : "auto"}
           onChange={(e) => setFixed(e.target.value === "fixed")}
         >
-          <option value="auto">Авто</option>
+          <option value="auto">Адаптивная</option>
           <option value="fixed">Фиксированная</option>
         </select>
       </label>
