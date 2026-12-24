@@ -55,7 +55,7 @@
 <title>E2&#45;&gt;P0</title>
 <path fill="none" stroke="#526b79" d="M732.61,-46.28C724.03,-44.97 715.42,-43.86 707.12,-43.07 623.83,-35.18 602.15,-35.07 518.87,-43.07 510.41,-43.89 501.63,-45.05 492.89,-46.41"/>
 <polygon fill="#526b79" stroke="#526b79" points="492.65,-43.79 485.68,-47.59 493.5,-48.97 492.65,-43.79"/>
-<text xml:space="preserve" text-anchor="middle" x="612.99" y="-45.92" font-family="Arial" font-size="12.00" fill="#233c4d"> F6 замер или такт без связи </text>
+<text xml:space="preserve" text-anchor="middle" x="612.99" y="-45.92" font-family="Arial" font-size="12.00" fill="#233c4d"> F6 показание и время </text>
 </g>
 <!-- P0&#45;&gt;E1 -->
 <g id="edge4" class="edge">

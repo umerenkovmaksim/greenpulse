@@ -1,9 +1,9 @@
 digraph G {
-graph [bgcolor="#ffffff" pad=".32" ranksep=".72" nodesep=".42" labelloc=t fontname="Arial Bold" fontsize=20 fontcolor="#153f39" rankdir=LR label="7   ·   Процесс 3.0, уровень 2\n"];
+graph [bgcolor="#ffffff" pad=".32" ranksep=".72" nodesep=".42" labelloc=t fontname="Arial Bold" fontsize=20 fontcolor="#153f39" rankdir=TB label="7   ·   Процесс 3.0, уровень 2\n"];
 node [fontname="Arial" fontsize=14 margin=".20,.13" color="#459285" fontcolor="#163e37" style=filled fillcolor="#def4eb" penwidth=1.5];
 edge [color="#526b79" arrowsize=.75 fontname="Arial" fontsize=12 fontcolor="#233c4d"];
 E1 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="Сотрудник"];
-E2 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="2.0 Приём"];
+E2 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="2.0 Приём и проверка связи"];
 E3 [shape=box fillcolor="#f2f5fc" color="#6880a6" label="1.0 Настройка"];
 D1 [shape=record fillcolor="#fff3d4" color="#cc953b" label="D1 | Объекты, подключения и пороги"];
 D3 [shape=record fillcolor="#fff3d4" color="#cc953b" label="D3 | Тревоги"];
@@ -11,13 +11,13 @@ P1 [shape=ellipse label="3.1 Классифицировать"];
 P2 [shape=ellipse label="3.2 Найти эпизод"];
 P3 [shape=ellipse label="3.3 Сверить действие"];
 P4 [shape=ellipse label="3.4 Сохранить результат"];
-E1 -> P3 [label=" F2 подтверждение "];
-E2 -> P1 [label=" F12 точка или отсутствие "];
+E1 -> P2 [label=" F2 подтверждение "];
+E2 -> P1 [label=" F12 замер или тайм-аут "];
 D1 -> P1 [label=" F13 границы "];
 P4 -> D3 [label=" F14 эпизод "];
-D3 -> P2 [label=" F15 открытые события "];
-E3 -> P3 [label=" F19 прерывание "];
-P1 -> P2 [label=" F20 вид отклонения "];
-P2 -> P3 [label=" F21 состояние эпизода "];
+D3 -> P2 [label=" F15 состояние тревоги "];
+E3 -> P2 [label=" F19 прерывание "];
+P1 -> P2 [label=" F20 результат проверки "];
+P2 -> P3 [label=" F21 эпизод и команда "];
 P3 -> P4 [label=" F22 изменение "];
 }

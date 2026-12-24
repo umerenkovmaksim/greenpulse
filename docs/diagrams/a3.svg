@@ -1,21 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="430" viewBox="0 0 1440 430">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="490" viewBox="0 0 1440 490">
     <defs><marker id="end" orient="auto" markerWidth="7" markerHeight="7" refX="6.8" refY="3.5"><path d="M0 0L7 3.5L0 7Z" fill="#284951"/></marker></defs>
     <rect width="100%" height="100%" fill="white"/><g stroke="#284951" stroke-width="2" fill="none" font-family="Arial, sans-serif">
 <text x="720" y="40" text-anchor="middle" fill="#153f39" stroke="none" font-size="21" font-weight="700">4   ·   A3   /   Обработка измерения</text>
 <polyline marker-end="url(#end)" points="18,207 210,207"/>
-<text x="110" y="170" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Замер или такт</text>
-<text x="110" y="190" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">без связи</text>
+<text x="110" y="170" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Замер или время</text>
+<text x="110" y="190" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">последней связи</text>
 <rect x="210" y="157" width="200" height="100" rx="0" fill="#e1f4ec"/>
 <text x="310" y="197" text-anchor="middle" fill="#153f39" stroke="none" font-size="16" font-weight="700">Проверить сигнал</text>
 <text x="382" y="245" text-anchor="middle" fill="#153f39" stroke="none" font-size="14" font-weight="400">A31</text>
 <text x="310" y="88" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Шкала и время</text>
-<text x="310" y="108" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Тайм-аут 15 с</text>
+<text x="310" y="108" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Тайм-аут связи</text>
 <polyline marker-end="url(#end)" points="310,119 310,157"/>
 <polyline marker-end="url(#end)" points="310,315 310,257"/>
 <text x="310" y="341" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">record, check_signal</text>
 <polyline marker-end="url(#end)" points="410,207 610,207"/>
-<text x="510" y="170" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Валидная точка</text>
-<text x="510" y="190" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">или пропуск</text>
+<text x="510" y="170" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Проверенный замер</text>
+<text x="510" y="190" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">или тайм-аут</text>
 <rect x="610" y="157" width="200" height="100" rx="0" fill="#e1f4ec"/>
 <text x="710" y="197" text-anchor="middle" fill="#153f39" stroke="none" font-size="16" font-weight="700">Определить</text>
 <text x="710" y="217" text-anchor="middle" fill="#153f39" stroke="none" font-size="16" font-weight="700">состояние</text>
@@ -25,7 +25,7 @@
 <polyline marker-end="url(#end)" points="710,315 710,257"/>
 <text x="710" y="341" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">record, Threshold</text>
 <polyline marker-end="url(#end)" points="810,207 1010,207"/>
-<text x="910" y="170" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Класс отклонения</text>
+<text x="910" y="170" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Результат проверки</text>
 <text x="910" y="190" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">и снимок порогов</text>
 <rect x="1010" y="157" width="200" height="100" rx="0" fill="#e1f4ec"/>
 <text x="1110" y="197" text-anchor="middle" fill="#153f39" stroke="none" font-size="16" font-weight="700">Обновить журнал</text>
@@ -35,8 +35,10 @@
 <polyline marker-end="url(#end)" points="1110,119 1110,157"/>
 <polyline marker-end="url(#end)" points="1110,315 1110,257"/>
 <text x="1110" y="341" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Оператор, acknowledge</text>
-<text x="1110" y="361" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">record, PostgreSQL</text>
+<text x="1110" y="361" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">record, store_batch, БД</text>
 <polyline marker-end="url(#end)" points="1210,207 1422,207"/>
 <text x="1316" y="170" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">История точек</text>
 <text x="1316" y="190" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">и эпизодов</text>
-<text x="720" y="403" text-anchor="middle" fill="#153f39" stroke="none" font-size="13" font-weight="400">Слева — вход     •     Сверху — управление     •     Справа — выход     •     Снизу — механизм</text></g></svg>
+<polyline marker-end="url(#end)" points="18,415 865,415 865,236 1010,236"/>
+<text x="205" y="405" text-anchor="middle" fill="#153f39" stroke="none" font-size="15" font-weight="400">Подтверждение или прерывание</text>
+<text x="720" y="463" text-anchor="middle" fill="#153f39" stroke="none" font-size="13" font-weight="400">Слева — вход     •     Сверху — управление     •     Справа — выход     •     Снизу — механизм</text></g></svg>

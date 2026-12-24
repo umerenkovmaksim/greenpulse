@@ -2042,10 +2042,12 @@ components:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=4
         previous:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=2
         results:
           type: array
           items:
@@ -2063,10 +2065,12 @@ components:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=4
         previous:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=2
         results:
           type: array
           items:
@@ -2084,10 +2088,12 @@ components:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=4
         previous:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=2
         results:
           type: array
           items:
@@ -2105,10 +2111,12 @@ components:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=4
         previous:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=2
         results:
           type: array
           items:
@@ -2126,10 +2134,12 @@ components:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=4
         previous:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=2
         results:
           type: array
           items:
@@ -2147,10 +2157,12 @@ components:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=4
         previous:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=2
         results:
           type: array
           items:
@@ -2168,10 +2180,12 @@ components:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=4
         previous:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=2
         results:
           type: array
           items:
@@ -2189,10 +2203,12 @@ components:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=4
         previous:
           type: string
           nullable: true
           format: uri
+          example: http://api.example.org/accounts/?page=2
         results:
           type: array
           items:
@@ -2489,14 +2505,14 @@ components:
       - ok
     RoleEnum:
       enum:
-      - admin
-      - operator
       - observer
+      - operator
+      - admin
       type: string
       description: |-
-        * `admin` - admin
-        * `operator` - operator
         * `observer` - observer
+        * `operator` - operator
+        * `admin` - admin
     RunData:
       type: object
       properties:
