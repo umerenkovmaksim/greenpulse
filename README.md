@@ -4,7 +4,7 @@
 
 **Автор** — Умеренков Максим Андреевич, группа ДЭ 23-24. Индивидуальная работа. Автор выбрал предметную область, роли, обработку тревог, условия симуляции, способ удаления, инфраструктуру и концепцию интерфейса.
 
-[Репозиторий на GitHub](https://github.com/umerenkovmaksim/greenpulse) · [Открыть GreenPulse](https://greenpulse.umerenkov.dev) · [Локальный стенд](http://127.0.0.1:8137/)
+[Репозиторий на GitHub](https://github.com/umerenkovmaksim/greenpulse) · [Открыть GreenPulse](https://greenpulse.umerenkov.dev)
 
 Облачный стенд развёрнут через [Coolify](docs/coolify.md). Обе установки используют отдельные базы и пароли.
 
